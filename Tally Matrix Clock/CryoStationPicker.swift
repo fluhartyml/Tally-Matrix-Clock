@@ -179,7 +179,7 @@ private struct PlaylistLibraryList: View {
                     PlaylistTrackList(playlist: playlist, player: player, settings: settings)
                 } label: {
                     Text(playlist.name)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -209,10 +209,10 @@ private struct PlaylistTrackList: View {
                 } label: {
                     HStack {
                         Text(song.title)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Text(song.artistName)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -242,9 +242,9 @@ private struct AlbumLibraryList: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(album.title)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(album.artistName)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -265,7 +265,7 @@ private struct ArtistLibraryList: View {
                     Task { await player.loadSongs(for: artist) }
                 } label: {
                     Text(artist.name)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

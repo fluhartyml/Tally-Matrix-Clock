@@ -226,7 +226,7 @@ struct ContentView: View {
                                 Text(isFollower ? "\(MusicStationOption(rawValue: settings.musicStationRaw)?.rawValue ?? "Music") via AirPlay" : (playerManager.nowPlayingTitle.isEmpty ? nowPlayingTitle : playerManager.nowPlayingTitle))
                                     .font(.callout)
                                     .foregroundColor(textColor)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 if let end = sleepTimerEnd, end > Date.now {
                                     HStack(spacing: 6) {
                                         Text("·")
@@ -252,7 +252,7 @@ struct ContentView: View {
                                 Text(currentSongTitle)
                                     .font(.headline)
                                     .foregroundColor(textColor)
-                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: 300, alignment: .leading)
                             }
 
@@ -260,7 +260,7 @@ struct ContentView: View {
                                 Text(currentArtistName)
                                     .font(.callout)
                                     .foregroundColor(textColor.opacity(0.7))
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: 300, alignment: .leading)
                             }
                         }
