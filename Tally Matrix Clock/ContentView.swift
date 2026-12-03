@@ -113,9 +113,10 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isFocused: Bool
 
-    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
+        // Roadmap 044: TimelineView updates the clock face once a second.
+        TimelineView(.periodic(from: .now, by: 1.0)) { timeline in
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -300,6 +301,10 @@ struct ContentView: View {
                 }
                 .opacity(nightDim)
             }
+        .onChange(of: timeline.date, initial: true) { _, date in
+            currentTime = date
+        }
+        }
 
         .onPreferenceChange(TextTargetKey.self) { targets in
             textTargets = targets
@@ -315,72 +320,11 @@ struct ContentView: View {
             fetchWeather()
             startBackgroundMusic()
         }
-        .onReceive(timer) { _ in
-            currentTime = Date()
-            evaluateNight()
-
-            let t = tallyTime
-            let minuteOfDay = t.hour24 * 60 + t.minute
-            if minuteOfDay != lastAnnouncedMinute {
-                // REM: the first tick after launch only records the minute, so opening the app at 9:45 is silent.
-                let isFirstTick = lastAnnouncedMinute == -1
-                lastAnnouncedMinute = minuteOfDay
-                let musicPlaying = ApplicationMusicPlayer.shared.state.playbackStatus == .playing
-                if !isFirstTick, (SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off).announces(minute: t.minute),
-                   sayTimeWithMusic || !musicPlaying {
-                    TimeSpeaker.shared.say(t, whisper: whisperNow)
-                }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                runClockChores()
             }
-
-            if Date().timeIntervalSince(lastBurnInShift) >= Self.burnInEvery {
-                lastBurnInShift = Date()
-                let r = Self.burnInReach
-                withAnimation(.easeInOut(duration: 3.0)) {   // slow enough that nobody sees it move
-                    burnInOffset = CGSize(width: .random(in: -r...r), height: .random(in: -r...r))
-                }
-            }
-
-            // Check if any digit changed — if so, update patterns immediately
-            // REM: the 12/24-hour setting rides along so switching it reshuffles at once —
-            // otherwise a 24-hour pattern could keep the PM-dot square after switching.
-            let currentDigits = [hoursTens, hoursOnes, minutesTens, minutesOnes, settings.use24Hour ? 1 : 0]
-            let digitsChanged = currentDigits != lastDigits
-
-            if digitsChanged {
-                lastDigits = currentDigits
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    updatePatterns()
-                }
-                lastPatternChange = Date()
-            } else {
-                // Still shuffle patterns on the interval for visual variety
-                let elapsed = Date().timeIntervalSince(lastPatternChange)
-                if elapsed >= settings.patternInterval {
-                    withAnimation(.easeInOut(duration: 0.5)) {
-                        updatePatterns()
-                    }
-                    lastPatternChange = Date()
-                }
-            }
-
-            // Refresh weather periodically
-            fetchWeather()
-
-            // Follower mute enforcement — stop music if this device is a follower
-            if isFollower && ApplicationMusicPlayer.shared.state.playbackStatus == .playing {
-                stopBackgroundMusic()
-            }
-
-            // Keep suppressing Now Playing overlay (re-override after track changes)
-            if settings.backgroundMusic && !isFollower {
-                suppressNowPlayingOverlay()
-            }
-
-            // Check sleep timer countdown
-            checkSleepTimer()
-
-            // Update now playing metadata for album art display
-            updateNowPlayingInfo()
         }
         .onTapGesture {
             // REM 11-24: the release of a long press must not also skip a song or open Settings.
@@ -513,6 +457,73 @@ struct ContentView: View {
         }
     }
     
+    private func runClockChores() {
+            evaluateNight()
+
+            let t = tallyTime
+            let minuteOfDay = t.hour24 * 60 + t.minute
+            if minuteOfDay != lastAnnouncedMinute {
+                // REM: the first tick after launch only records the minute, so opening the app at 9:45 is silent.
+                let isFirstTick = lastAnnouncedMinute == -1
+                lastAnnouncedMinute = minuteOfDay
+                let musicPlaying = ApplicationMusicPlayer.shared.state.playbackStatus == .playing
+                if !isFirstTick, (SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off).announces(minute: t.minute),
+                   sayTimeWithMusic || !musicPlaying {
+                    TimeSpeaker.shared.say(t, whisper: whisperNow)
+                }
+            }
+
+            if Date().timeIntervalSince(lastBurnInShift) >= Self.burnInEvery {
+                lastBurnInShift = Date()
+                let r = Self.burnInReach
+                withAnimation(.easeInOut(duration: 3.0)) {   // slow enough that nobody sees it move
+                    burnInOffset = CGSize(width: .random(in: -r...r), height: .random(in: -r...r))
+                }
+            }
+
+            // Check if any digit changed — if so, update patterns immediately
+            // REM: the 12/24-hour setting rides along so switching it reshuffles at once —
+            // otherwise a 24-hour pattern could keep the PM-dot square after switching.
+            let currentDigits = [hoursTens, hoursOnes, minutesTens, minutesOnes, settings.use24Hour ? 1 : 0]
+            let digitsChanged = currentDigits != lastDigits
+
+            if digitsChanged {
+                lastDigits = currentDigits
+                withAnimation(.easeInOut(duration: 0.5)) {
+                    updatePatterns()
+                }
+                lastPatternChange = Date()
+            } else {
+                // Still shuffle patterns on the interval for visual variety
+                let elapsed = Date().timeIntervalSince(lastPatternChange)
+                if elapsed >= settings.patternInterval {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        updatePatterns()
+                    }
+                    lastPatternChange = Date()
+                }
+            }
+
+            // Refresh weather periodically
+            fetchWeather()
+
+            // Follower mute enforcement — stop music if this device is a follower
+            if isFollower && ApplicationMusicPlayer.shared.state.playbackStatus == .playing {
+                stopBackgroundMusic()
+            }
+
+            // Keep suppressing Now Playing overlay (re-override after track changes)
+            if settings.backgroundMusic && !isFollower {
+                suppressNowPlayingOverlay()
+            }
+
+            // Check sleep timer countdown
+            checkSleepTimer()
+
+            // Update now playing metadata for album art display
+            updateNowPlayingInfo()
+        }
+
     // REM: digit math lives in TallyTime.swift so it can be tested (roadmap 014).
     var tallyTime: TallyTime { TallyTime(date: currentTime, use24Hour: settings.use24Hour) }
     var displayHour: Int { tallyTime.displayHour }

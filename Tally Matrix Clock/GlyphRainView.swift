@@ -4,19 +4,19 @@
 //
 
 import SwiftUI
-import Combine
 
 struct GlyphRainView: View {
     let colorScheme: ColorSchemeOption
     var textTargets: [TextTarget] = []
     var rainSize: GlyphRainSize = .medium
     @State private var columns: [RainColumn] = []
-    let timer = Timer.publish(every: 0.08, on: .main, in: .common).autoconnect()
 
     private let glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@#$%&*+=?/<>~^{}[]|\\:;ァカサタナハマヤラワアイウエオ"
 
     var body: some View {
         GeometryReader { geo in
+            // Roadmap 044: the falling glyphs use TimelineView's animation schedule.
+            TimelineView(.animation(minimumInterval: 0.08)) { timeline in
             Canvas { context, size in
                 for column in columns {
                     for (index, glyph) in column.glyphs.enumerated() {
@@ -50,8 +50,9 @@ struct GlyphRainView: View {
             .onAppear {
                 initializeColumns(width: geo.size.width, height: geo.size.height)
             }
-            .onReceive(timer) { _ in
+            .onChange(of: timeline.date) { _, _ in
                 updateColumns(height: geo.size.height)
+            }
             }
         }
     }
