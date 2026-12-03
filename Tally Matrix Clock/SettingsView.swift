@@ -9,7 +9,6 @@ import AVKit
 import WeatherKit
 
 struct SettingsView: View {
-    @Environment(\.dismiss) var dismiss
     @ObservedObject var settings: CloudSettings
     @Bindable var playerManager: MusicPlaybackManager
     @AppStorage("sayTimeOnLongPress") private var sayTimeOnLongPress = false
@@ -140,25 +139,26 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var nightModeSection: some View {
-        HStack {
-            Text("Night Mode")
-                .font(.system(size: 36))
-                .foregroundColor(tint)
-            Spacer()
-            Toggle("Night Mode", isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled"))
-                .labelsHidden()
-        }
-        // REM: same focus fix as the other switch rows (his report 11-23).
-        .focusSection()
+        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+        Toggle("Night Mode", isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled"))
+            .font(.system(size: 36))
+            .foregroundStyle(.white)
 
         if settings.nightModeEnabled {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Turns On")
                     .font(.system(size: 36))
                     .foregroundColor(tint)
-                choiceRow(NightTrigger.allCases, selected: nightTrigger, label: { $0.rawValue }) {
-                    set(\.nightTriggerRaw, key: "nightTriggerRaw", $0.rawValue)
+                // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                Picker("Turns On", selection: Binding(
+                    get: { nightTrigger },
+                    set: { set(\.nightTriggerRaw, key: "nightTriggerRaw", $0.rawValue) }
+                )) {
+                    ForEach(NightTrigger.allCases, id: \.self) { trigger in
+                        Text(trigger.rawValue).tag(trigger)
+                    }
                 }
+                .pickerStyle(.segmented)
 
                 if nightTrigger == .schedule {
                     Text("Starts")
@@ -202,9 +202,16 @@ struct SettingsView: View {
                 Text("Night Brightness")
                     .font(.system(size: 36))
                     .foregroundColor(tint)
-                choiceRow(NightMode.brightnessChoices, selected: settings.nightBrightness, label: { "\($0)%" }) {
-                    set(\.nightBrightness, key: "nightBrightness", $0)
+                // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                Picker("Night Brightness", selection: Binding(
+                    get: { settings.nightBrightness },
+                    set: { set(\.nightBrightness, key: "nightBrightness", $0) }
+                )) {
+                    ForEach(NightMode.brightnessChoices, id: \.self) { value in
+                        Text("\(value)%").tag(value)
+                    }
                 }
+                .pickerStyle(.segmented)
             }
         }
     }
@@ -226,130 +233,74 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.95).ignoresSafeArea()
+        NavigationStack {
+            Form {
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Show Base-10 Time", isOn: followerBinding(for: \.showBase10, key: "showBase10"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
-            VStack(spacing: 30) {
-                Text("Settings")
-                    .font(.system(size: 60, weight: .bold))
-                    .foregroundColor(tint)
-                    .padding(.top, 40)
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 30) {
-                        HStack {
-                            Text("Show Base-10 Time")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Show Base-10 Time", isOn: followerBinding(for: \.showBase10, key: "showBase10"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
-
-                        HStack {
-                            Text("24-Hour Clock")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("24-Hour Clock", isOn: followerBinding(for: \.use24Hour, key: "use24Hour"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("24-Hour Clock", isOn: followerBinding(for: \.use24Hour, key: "use24Hour"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         // REM 11-24 — his wording: "say time with center button long press". Per TV, not synced.
-                        HStack {
-                            Text("Say Time with Center Button Long Press")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Say Time", isOn: $sayTimeOnLongPress)
-                                .labelsHidden()
-                                .accessibilityLabel("Say Time")
-                        }
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Say Time with Center Button Long Press", isOn: $sayTimeOnLongPress)
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         // REM 11-24 — his "announce on the quarter, half or hour". Per TV, not synced.
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Say Time Automatically")
                                 .font(.system(size: 36))
                                 .foregroundColor(tint)
-                            choiceRow(SayTimeEvery.allCases, selected: SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off,
-                                      label: { $0.label }) {
-                                sayTimeEveryRaw = $0.rawValue
+                            // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                            Picker("Say Time Automatically", selection: Binding(
+                                get: { SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off },
+                                set: { sayTimeEveryRaw = $0.rawValue }
+                            )) {
+                                ForEach(SayTimeEvery.allCases, id: \.self) { choice in
+                                    Text(choice.label).tag(choice)
+                                }
                             }
+                            .pickerStyle(.segmented)
                         }
                         .focusSection()
 
                         // REM 11-24 — his "if the music is playing should be a toggle". Off = the automatic
                         // announcement stays quiet while music plays. Per TV.
-                        HStack {
-                            Text("Say Time While Music Plays")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("With Music", isOn: $sayTimeWithMusic)
-                                .labelsHidden()
-                                .accessibilityLabel("With Music")
-                        }
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Say Time While Music Plays", isOn: $sayTimeWithMusic)
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         // REM 11-24 — his "whisper during sleep mode toggle": quieter while Night Mode shows. Per TV.
-                        HStack {
-                            Text("Whisper During Night Mode")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Whisper", isOn: $whisperDuringNight)
-                                .labelsHidden()
-                                .accessibilityLabel("Whisper")
-                        }
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Whisper During Night Mode", isOn: $whisperDuringNight)
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
-                        HStack {
-                            Text("Show Date")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Show Date", isOn: followerBinding(for: \.showDate, key: "showDate"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Show Date", isOn: followerBinding(for: \.showDate, key: "showDate"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
-                        HStack {
-                            Text("Show Weather")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Show Weather", isOn: followerBinding(for: \.showWeather, key: "showWeather"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Show Weather", isOn: followerBinding(for: \.showWeather, key: "showWeather"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         if settings.showWeather {
                             WeatherAttributionLabel(tint: tint)
                                 .padding(.vertical, 4)
                         }
 
-                        HStack {
-                            Text("Glyph Rain")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Glyph Rain", isOn: followerBinding(for: \.showGlyphRain, key: "showGlyphRain"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Glyph Rain", isOn: followerBinding(for: \.showGlyphRain, key: "showGlyphRain"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         if settings.showGlyphRain {
                             VStack(alignment: .leading, spacing: 20) {
@@ -357,42 +308,25 @@ struct SettingsView: View {
                                     .font(.system(size: 36))
                                     .foregroundColor(tint)
 
-                                HStack(spacing: 20) {
+                                // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                                Picker("Rain Size", selection: Binding(
+                                    get: { GlyphRainSize(rawValue: settings.glyphRainSizeRaw) ?? .medium },
+                                    set: { set(\.glyphRainSizeRaw, key: "glyphRainSizeRaw", $0.rawValue) }
+                                )) {
                                     ForEach(GlyphRainSize.allCases, id: \.self) { size in
-                                        Button {
-                                            if isFollower {
-                                                settings.requestSettingChange(key: "glyphRainSizeRaw", value: size.rawValue)
-                                            } else {
-                                                settings.glyphRainSizeRaw = size.rawValue
-                                            }
-                                        } label: {
-                                            Text(size.rawValue)
-                                                .font(.system(size: 32))
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.vertical, 20)
-                                                .background(settings.glyphRainSizeRaw == size.rawValue ? accentTint : Color.gray.opacity(0.3))
-                                                .cornerRadius(8)
-                                        }
-                                        .buttonStyle(SettingsFocusButtonStyle())
-                                        .accessibilityAddTraits(settings.glyphRainSizeRaw == size.rawValue ? .isSelected : [])
+                                        Text(size.rawValue).tag(size)
                                     }
                                 }
+                                .pickerStyle(.segmented)
                             }
                         }
 
                         Divider().background(subtleTint)
 
-                        HStack {
-                            Text("Background Music")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-                            Spacer()
-                            Toggle("Background Music", isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic"))
-                                .labelsHidden()
-                        }
-                        // REM: focusSection makes the whole row catch focus. The toggle sits at the far right,
-                        // so without it Up from a left-side button ("Small") found nothing above and got stuck. (His report 11-23.)
-                        .focusSection()
+                        // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                        Toggle("Background Music", isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic"))
+                            .font(.system(size: 36))
+                            .foregroundStyle(.white)
 
                         if settings.backgroundMusic {
                             // Shuffle / Repeat
@@ -443,38 +377,22 @@ struct SettingsView: View {
                                     .font(.system(size: 36))
                                     .foregroundColor(tint)
 
-                                HStack(spacing: 20) {
+                                // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                                Picker("Timer", selection: Binding(
+                                    get: { SleepTimerOption(rawValue: settings.sleepTimerMinutes) ?? .off },
+                                    set: { set(\.sleepTimerMinutes, key: "sleepTimerMinutes", $0.rawValue) }
+                                )) {
                                     ForEach(SleepTimerOption.allCases, id: \.self) { option in
-                                        Button {
-                                            if isFollower {
-                                                settings.requestSettingChange(key: "sleepTimerMinutes", value: option.rawValue)
-                                            } else {
-                                                settings.sleepTimerMinutes = option.rawValue
-                                            }
-                                        } label: {
-                                            Text(option.displayName)
-                                                .font(.system(size: 32))
-                                                .frame(maxWidth: .infinity)
-                                                .padding(.vertical, 20)
-                                                .background(settings.sleepTimerMinutes == option.rawValue ? accentTint : Color.gray.opacity(0.3))
-                                                .cornerRadius(8)
-                                        }
-                                        .buttonStyle(SettingsFocusButtonStyle())
-                                        .accessibilityAddTraits(settings.sleepTimerMinutes == option.rawValue ? .isSelected : [])
+                                        Text(option.displayName).tag(option)
                                     }
                                 }
+                                .pickerStyle(.segmented)
                             }
 
-                            HStack {
-                                Text("Play in Background")
-                                    .font(.system(size: 36))
-                                    .foregroundColor(tint)
-                                Spacer()
-                                Toggle("Play in Background", isOn: followerBinding(for: \.playInBackground, key: "playInBackground"))
-                                    .labelsHidden()
-                            }
-                            // REM: same focus fix — Down from the left-side Timer buttons reaches this right-side toggle.
-                            .focusSection()
+                            // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
+                            Toggle("Play in Background", isOn: followerBinding(for: \.playInBackground, key: "playInBackground"))
+                                .font(.system(size: 36))
+                                .foregroundStyle(.white)
 
                             // Off option
                             Button {
@@ -546,12 +464,14 @@ struct SettingsView: View {
                                 .font(.system(size: 36))
                                 .foregroundColor(tint)
 
-                            HStack(spacing: 20) {
-                                IntervalButton(interval: 5.0, currentInterval: followerDoubleBinding(for: \.patternInterval, key: "patternInterval"), tint: accentTint)
-                                IntervalButton(interval: 15.0, currentInterval: followerDoubleBinding(for: \.patternInterval, key: "patternInterval"), tint: accentTint)
-                                IntervalButton(interval: 30.0, currentInterval: followerDoubleBinding(for: \.patternInterval, key: "patternInterval"), tint: accentTint)
-                                IntervalButton(interval: 60.0, currentInterval: followerDoubleBinding(for: \.patternInterval, key: "patternInterval"), tint: accentTint)
+                            // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
+                            Picker("Pattern Change Interval", selection: followerDoubleBinding(for: \.patternInterval, key: "patternInterval")) {
+                                Text("5s").tag(5.0)
+                                Text("15s").tag(15.0)
+                                Text("30s").tag(30.0)
+                                Text("60s").tag(60.0)
                             }
+                            .pickerStyle(.segmented)
                         }
 
                         Divider().background(subtleTint)
@@ -599,28 +519,156 @@ struct SettingsView: View {
                                     .frame(width: 80, height: 80)
                             }
                         }
-                    }
-                    .padding(.horizontal, 80)
-                    .padding(.bottom, 30)
-                }
-
-                Button {
-                    dismiss()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
-                    }
-                }
-                .font(.system(size: 40, weight: .semibold))
-                .foregroundColor(isCrimson ? .black : .white)
-                .padding(.horizontal, 60)
-                .padding(.vertical, 20)
-                .background(accentTint)
-                .cornerRadius(12)
-                .buttonStyle(SettingsFocusButtonStyle())
-                .padding(.bottom, 40)
             }
+            .padding(.horizontal, 80)
+            .padding(.bottom, 30)
+            .navigationTitle("Settings")
+            .background(Color.black.ignoresSafeArea())
+        }
+        .preferredColorScheme(.dark)
+        .background(Color.black.ignoresSafeArea())
+        .background(SettingsBackgroundDarkener())
+    }
+}
+
+/// tvOS paints the Form and the sheet with a light system background a moment after Settings opens,
+/// which washes out the white labels. scrollContentBackground is unavailable on tvOS, so this walks
+/// the UIKit views behind Settings and turns those light backgrounds black.
+private struct SettingsBackgroundDarkener: UIViewRepresentable {
+    func makeUIView(context: Context) -> ProbeView {
+        ProbeView()
+    }
+
+    func updateUIView(_ uiView: ProbeView, context: Context) {
+        uiView.darken()
+    }
+
+    final class ProbeView: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) {
+            super.init(coder: coder)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+        }
+
+        private var focusWatch: Timer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            darken()
+            for delay in [0.05, 0.2, 0.5, 1.0, 2.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.darken()
+                }
+            }
+            focusWatch?.invalidate()
+            if window != nil {
+                focusWatch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+                    self?.darken()
+                }
+            }
+        }
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            if newWindow == nil {
+                focusWatch?.invalidate()
+                focusWatch = nil
+            }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            darken()
+        }
+
+        func darken() {
+            guard let window else { return }
+            var root: UIView = self
+            while let parent = root.superview, !(parent is UIWindow) {
+                root = parent
+            }
+            paint(root, in: window)
+        }
+
+        private func paint(_ view: UIView, in window: UIWindow) {
+            if view !== self {
+                if let effectView = view as? UIVisualEffectView {
+                    effectView.effect = nil
+                    effectView.backgroundColor = .black
+                    effectView.contentView.backgroundColor = .black
+                } else if isLargeLightBackground(view, in: window) {
+                    view.backgroundColor = .black
+                } else if isBrightFocusRow(view, in: window) {
+                    // Michael 2026-12-03: the focused Form row is pure white and too bright.
+                    // Dim that focus platter to a dark gray so the row stays marked without glaring.
+                    let dim = UIColor(white: 0.22, alpha: 1)
+                    view.backgroundColor = dim
+                    view.layer.backgroundColor = dim.cgColor
+                }
+            }
+            lightenDarkText(view)
+            for child in view.subviews {
+                paint(child, in: window)
+            }
+        }
+
+        private func lightenDarkText(_ view: UIView) {
+            if let label = view as? UILabel, isDark(label.textColor) {
+                label.textColor = .white
+            }
+            if let button = view as? UIButton {
+                for state in [UIControl.State.normal, .focused, .selected, .highlighted] {
+                    if let color = button.titleColor(for: state), isDark(color) {
+                        button.setTitleColor(.white, for: state)
+                    }
+                }
+            }
+        }
+
+        private func isDark(_ color: UIColor?) -> Bool {
+            guard let color else { return false }
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
+            return r < 0.35 && g < 0.35 && b < 0.35
+        }
+
+        private func isBrightFocusRow(_ view: UIView, in window: UIWindow) -> Bool {
+            let frame = view.convert(view.bounds, to: window)
+            let windowWidth = window.bounds.width
+            let windowHeight = window.bounds.height
+            guard windowWidth > 0, windowHeight > 0 else { return false }
+            let widthRatio = frame.width / windowWidth
+            let heightRatio = frame.height / windowHeight
+            guard widthRatio > 0.45, heightRatio > 0.025, heightRatio < 0.16 else { return false }
+            if isLight(view.backgroundColor) { return true }
+            if let cg = view.layer.backgroundColor {
+                return isLight(UIColor(cgColor: cg))
+            }
+            return false
+        }
+
+        private func isLight(_ color: UIColor?) -> Bool {
+            guard let color else { return false }
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
+            return r > 0.75 && g > 0.75 && b > 0.75
+        }
+
+        private func isLargeLightBackground(_ view: UIView, in window: UIWindow) -> Bool {
+            let frame = view.convert(view.bounds, to: window)
+            let area = frame.width * frame.height
+            let windowArea = window.bounds.width * window.bounds.height
+            guard windowArea > 0, area / windowArea > 0.25 else { return false }
+            guard let color = view.backgroundColor else { return false }
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
+            return r > 0.75 && g > 0.75 && b > 0.75
         }
     }
 }

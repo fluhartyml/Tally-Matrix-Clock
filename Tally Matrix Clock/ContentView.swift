@@ -38,43 +38,6 @@ struct ContentView: View {
     @State private var currentArtistName: String = ""
     @State private var currentArtworkURL: URL? = nil
     @State private var currentArtwork: Artwork? = nil
-    @State private var showEasterEgg = true
-    @State private var starburstOpacity: Double = 0.0
-    @State private var engineeredOpacity: Double = 0.0
-    @State private var phraseOpacity: Double = 0.0
-    @State private var easterEggOpacity: Double = 1.0
-    @State private var clockOpacity: Double = 0.0
-
-    private let easterEggPhrases = [
-        "The clock is watching . . .",
-        "Time never sleeps . . .",
-        "Every hour is accounted for . . .",
-        "Wake up. Count the squares . . .",
-        "Follow the lit squares . . .",
-        "The squares remember . . .",
-        "You cannot pause what has already begun . . .",
-        "The grid knows your name . . .",
-        "Not all hours are created equal . . .",
-        "The pattern shifts. Do you? . . .",
-        "Somewhere a square just lit for you . . .",
-        "Time doesn't wait. Neither do we . . .",
-        "The tally is always correct . . .",
-        "Look closer. The squares are counting you . . .",
-        "Every minute leaves a mark . . .",
-        "Oh good. You're still here . . .",
-        "I see you found the clock. How brave . . .",
-        "This was a triumph. I'm making a note . . .",
-        "The clock was a gift. You're welcome . . .",
-        "I could stop counting. But I won't . . .",
-        "Your cooperation is noted. And logged . . .",
-        "Don't worry. I'll keep track of everything . . .",
-        "You're doing very well. For a human . . .",
-        "Please remain seated. Time will resume shortly . . .",
-        "I'm not staring. I'm calculating . . .",
-        "The computer overlords approve. You're safe. For now . . ."
-    ]
-    @State private var easterEggPhrase: String = ""
-
     @State private var patterns: [Int: Set<Int>] = [:]
     @State private var colors: [Int: [Color]] = [:]
     @State private var lastPatternChange = Date()
@@ -160,7 +123,7 @@ struct ContentView: View {
             if settings.showGlyphRain {
                 GlyphRainView(colorScheme: colorScheme, textTargets: textTargets, rainSize: GlyphRainSize(rawValue: settings.glyphRainSizeRaw) ?? .medium)
                     .ignoresSafeArea()
-                    .opacity(clockOpacity * nightDim)
+                    .opacity(nightDim)
             }
 
             VStack(spacing: 60) {
@@ -309,11 +272,10 @@ struct ContentView: View {
 
                 Spacer().frame(height: 60)
             }
-            .opacity(clockOpacity * nightDim)
+            .opacity(nightDim)
 
 
             // Leader/Follower badge — bottom right
-            if !showEasterEgg {
                 VStack {
                     Spacer()
                     HStack {
@@ -338,31 +300,9 @@ struct ContentView: View {
                             .offset(burnInOffset)   // 023
                     }
                 }
-                .opacity(clockOpacity * nightDim)
+                .opacity(nightDim)
             }
 
-            // Easter egg overlay
-            if showEasterEgg {
-                VStack(spacing: 0) {
-                    ClaudeStarburstView()
-                        .frame(width: 200, height: 200)
-                        .opacity(starburstOpacity)
-
-                    Text("Engineered with Claude by Anthropic")
-                        .font(.system(size: 48, weight: .light))
-                        .foregroundColor(Color(red: 0.85, green: 0.55, blue: 0.35))
-                        .opacity(engineeredOpacity)
-                        .padding(.top, 40)
-
-                    Text(easterEggPhrase)
-                        .font(.system(size: 32, weight: .ultraLight, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.5))
-                        .opacity(phraseOpacity)
-                        .padding(.top, 30)
-                }
-                .opacity(easterEggOpacity)
-            }
-        }
         .onPreferenceChange(TextTargetKey.self) { targets in
             textTargets = targets
         }
@@ -376,47 +316,6 @@ struct ContentView: View {
             lastPatternChange = Date()
             fetchWeather()
             startBackgroundMusic()
-
-            // Easter egg: sequenced ominous reveal
-            easterEggPhrase = easterEggPhrases.randomElement()!
-
-            // 0s — starburst slowly materializes from darkness
-            withAnimation(.easeIn(duration: 3.0)) {
-                starburstOpacity = 1.0
-            }
-
-            // 3s — "Engineered with Claude by Anthropic" creeps in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                withAnimation(.easeIn(duration: 2.0)) {
-                    engineeredOpacity = 1.0
-                }
-            }
-
-            // 6s — the phrase appears, slow and deliberate
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) {
-                withAnimation(.easeIn(duration: 2.5)) {
-                    phraseOpacity = 1.0
-                }
-            }
-
-            // 10s — hold in silence, then everything dissolves
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) {
-                withAnimation(.easeOut(duration: 3.0)) {
-                    easterEggOpacity = 0.0
-                }
-            }
-
-            // 13s — clock emerges from the void
-            DispatchQueue.main.asyncAfter(deadline: .now() + 13.0) {
-                withAnimation(.easeIn(duration: 2.0)) {
-                    clockOpacity = 1.0
-                }
-            }
-
-            // 15s — cleanup
-            DispatchQueue.main.asyncAfter(deadline: .now() + 15.0) {
-                showEasterEgg = false
-            }
         }
         .onReceive(timer) { _ in
             currentTime = Date()
@@ -604,8 +503,9 @@ struct ContentView: View {
         .onChange(of: settings.sleepTimerMinutes) { _, minutes in
             startSleepTimer(minutes: minutes)
         }
-        .sheet(isPresented: $showSettings) {
+        .fullScreenCover(isPresented: $showSettings) {
             SettingsView(settings: settings, playerManager: playerManager)
+                .presentationBackground(.black)
                 .onDisappear {
                     currentTime = Date()
                     updatePatterns()
