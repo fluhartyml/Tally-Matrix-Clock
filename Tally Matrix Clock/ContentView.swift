@@ -151,7 +151,7 @@ struct ContentView: View {
                     VStack(alignment: .trailing, spacing: 12) {
                         if settings.showBase10 {
                             Text(baseTimeString)
-                                .font(.system(size: 60, weight: .thin, design: .monospaced))
+                                .font(.title2.monospaced().weight(.thin))
                                 .foregroundColor(textColor)
                                 .background(
                                     GeometryReader { geo in
@@ -164,7 +164,7 @@ struct ContentView: View {
 
                         if settings.showDate {
                             Text(dateString)
-                                .font(.system(size: 44, weight: .regular))
+                                .font(.title3)
                                 .foregroundColor(textColor)
                                 .background(
                                     GeometryReader { geo in
@@ -180,11 +180,11 @@ struct ContentView: View {
                                 HStack(spacing: 12) {
                                     if !weatherSymbol.isEmpty {
                                         Image(systemName: weatherSymbol)
-                                            .font(.system(size: 40))
+                                            .font(.headline)
                                             .foregroundColor(textColor)
                                     }
                                     Text(weatherTemp)
-                                        .font(.system(size: 44, weight: .regular, design: .monospaced))
+                                        .font(.title3.monospaced())
                                         .foregroundColor(textColor)
                                         .background(
                                             GeometryReader { geo in
@@ -194,7 +194,7 @@ struct ContentView: View {
                                             }
                                         )
                                     Text(weatherCondition)
-                                        .font(.system(size: 40, weight: .regular))
+                                        .font(.headline)
                                         .foregroundColor(textColor)
                                         .background(
                                             GeometryReader { geo in
@@ -207,17 +207,17 @@ struct ContentView: View {
                             } else {
                                 HStack(spacing: 12) {
                                     Image(systemName: "cloud.slash")
-                                        .font(.system(size: 40))
+                                        .font(.headline)
                                         .foregroundColor(textColor)
                                     Text("Weather Unavailable")
-                                        .font(.system(size: 40, weight: .regular))
+                                        .font(.headline)
                                         .foregroundColor(textColor)
                                 }
                             }
                             // Apple Weather attribution (required by WeatherKit)
                             Link(destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!) {
                                 Text("\u{f8ff} Weather")
-                                    .font(.system(size: 24))
+                                    .font(.caption)
                                     .foregroundColor(textColor.opacity(0.15))
                             }
                         }
@@ -225,15 +225,15 @@ struct ContentView: View {
                         if settings.backgroundMusic && (!nowPlayingTitle.isEmpty || isFollower) {
                             HStack(spacing: 8) {
                                 Image(systemName: isFollower ? "airplayaudio" : "music.note")
-                                    .font(.system(size: 29))
+                                    .font(.body)
                                     .foregroundColor(textColor)
                                 Text(isFollower ? "\(MusicStationOption(rawValue: settings.musicStationRaw)?.rawValue ?? "Music") via AirPlay" : (playerManager.nowPlayingTitle.isEmpty ? nowPlayingTitle : playerManager.nowPlayingTitle))
-                                    .font(.system(size: 30, weight: .regular))
+                                    .font(.callout)
                                     .foregroundColor(textColor)
                                     .lineLimit(1)
                                 if !sleepTimerRemaining.isEmpty {
                                     Text("· \(sleepTimerRemaining)")
-                                        .font(.system(size: 29, weight: .light))
+                                        .font(.body.weight(.light))
                                         .foregroundColor(textColor.opacity(0.6))
                                 }
                             }
@@ -251,7 +251,7 @@ struct ContentView: View {
 
                             if !currentSongTitle.isEmpty {
                                 Text(currentSongTitle)
-                                    .font(.system(size: 36, weight: .medium))
+                                    .font(.headline)
                                     .foregroundColor(textColor)
                                     .lineLimit(2)
                                     .frame(maxWidth: 300, alignment: .leading)
@@ -259,7 +259,7 @@ struct ContentView: View {
 
                             if !currentArtistName.isEmpty {
                                 Text(currentArtistName)
-                                    .font(.system(size: 30, weight: .regular))
+                                    .font(.callout)
                                     .foregroundColor(textColor.opacity(0.7))
                                     .lineLimit(1)
                                     .frame(maxWidth: 300, alignment: .leading)
@@ -283,7 +283,7 @@ struct ContentView: View {
                         VStack(alignment: .trailing, spacing: 4) {
                             Text(settings.isLeader ? "Leader" : "Follower")
                         }
-                            .font(.system(size: 29, weight: .medium, design: .monospaced))
+                            .font(.body.monospaced().weight(.medium))
                             .foregroundColor(schemeColor.opacity(0.8))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
