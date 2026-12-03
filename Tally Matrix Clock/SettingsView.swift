@@ -296,6 +296,13 @@ struct SettingsView: View {
                         Toggle("Background Music", isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic"))
                             .font(.headline)
 
+                        // Roadmap 046: music trouble shows here in plain words, not on the clock face.
+                        if !playerManager.errorMessage.isEmpty {
+                            Text(playerManager.errorMessage)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+
                         if settings.backgroundMusic {
                             // Shuffle / Repeat
                             VStack(alignment: .leading, spacing: 20) {

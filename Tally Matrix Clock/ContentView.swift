@@ -274,32 +274,6 @@ struct ContentView: View {
             .opacity(nightDim)
 
 
-            // Leader/Follower badge — bottom right
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Text(settings.isLeader ? "Leader" : "Follower")
-                        }
-                            .font(.body.monospaced().weight(.medium))
-                            .foregroundColor(schemeColor.opacity(0.8))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(schemeColor.opacity(0.1))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(schemeColor.opacity(0.25), lineWidth: 1)
-                                    )
-                            )
-                            .padding(.trailing, 40)
-                            .padding(.bottom, 30)
-                            .offset(burnInOffset)   // 023
-                    }
-                }
-                .opacity(nightDim)
             }
         .onChange(of: timeline.date, initial: true) { _, date in
             currentTime = date
@@ -588,10 +562,12 @@ struct ContentView: View {
                     if attempt < 3 {
                         try? await Task.sleep(nanoseconds: 2_000_000_000)
                     } else {
-                        await MainActor.run { nowPlayingTitle = "Error: \(playerManager.errorMessage)" }
+                        // Roadmap 046: raw error words stay off the clock face.
+                        await MainActor.run { nowPlayingTitle = "" }
                     }
                 } else {
-                    await MainActor.run { nowPlayingTitle = "No results found" }
+                    // Roadmap 046: "No results found" stays off the clock face.
+                    await MainActor.run { nowPlayingTitle = "" }
                     return
                 }
             }
