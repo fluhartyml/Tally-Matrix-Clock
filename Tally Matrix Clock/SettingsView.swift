@@ -9,7 +9,7 @@ import AVKit
 import WeatherKit
 
 struct SettingsView: View {
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
     @Bindable var playerManager: MusicPlaybackManager
     @AppStorage("sayTimeOnLongPress") private var sayTimeOnLongPress = false
     @AppStorage("sayTimeEvery") private var sayTimeEveryRaw = SayTimeEvery.off.rawValue

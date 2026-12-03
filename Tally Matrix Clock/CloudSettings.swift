@@ -30,7 +30,8 @@ import UIKit
 import CloudKit
 import os
 
-class CloudSettings: ObservableObject {
+@Observable
+class CloudSettings {
     private let cloudLogger = Logger(subsystem: "com.Inkwell.Tally-Matrix-Clock", category: "CloudSettings")
     static let shared = CloudSettings()
 
@@ -56,7 +57,7 @@ class CloudSettings: ObservableObject {
 
     /// True while loading or applying values from iCloud, so didSet doesn't write them back.
     private var initializing = true
-    @Published var cloudReady: Bool = false
+    var cloudReady: Bool = false
     private var cloudAvailable = false
     private var cachedRecord: CKRecord?
     private var pending = Set<String>()
@@ -70,46 +71,46 @@ class CloudSettings: ObservableObject {
     private var observers: [NSObjectProtocol] = []
 
     // Display settings
-    @Published var showBase10: Bool { didSet { syncToCloud("showBase10") } }
-    @Published var use24Hour: Bool { didSet { syncToCloud("use24Hour") } }
-    @Published var showDate: Bool { didSet { syncToCloud("showDate") } }
-    @Published var showWeather: Bool { didSet { syncToCloud("showWeather") } }
-    @Published var showGlyphRain: Bool { didSet { syncToCloud("showGlyphRain") } }
-    @Published var glyphRainSizeRaw: String { didSet { syncToCloud("glyphRainSizeRaw") } }
+    var showBase10: Bool { didSet { syncToCloud("showBase10") } }
+    var use24Hour: Bool { didSet { syncToCloud("use24Hour") } }
+    var showDate: Bool { didSet { syncToCloud("showDate") } }
+    var showWeather: Bool { didSet { syncToCloud("showWeather") } }
+    var showGlyphRain: Bool { didSet { syncToCloud("showGlyphRain") } }
+    var glyphRainSizeRaw: String { didSet { syncToCloud("glyphRainSizeRaw") } }
 
     // Music settings
-    @Published var backgroundMusic: Bool { didSet { syncToCloud("backgroundMusic") } }
-    @Published var playInBackground: Bool { didSet { syncToCloud("playInBackground") } }
-    @Published var musicStationRaw: String { didSet { syncToCloud("musicStationRaw") } }
-    @Published var sleepTimerMinutes: Int { didSet { syncToCloud("sleepTimerMinutes") } }
+    var backgroundMusic: Bool { didSet { syncToCloud("backgroundMusic") } }
+    var playInBackground: Bool { didSet { syncToCloud("playInBackground") } }
+    var musicStationRaw: String { didSet { syncToCloud("musicStationRaw") } }
+    var sleepTimerMinutes: Int { didSet { syncToCloud("sleepTimerMinutes") } }
 
     // Appearance settings
-    @Published var colorSchemeRaw: String { didSet { syncToCloud("colorSchemeRaw") } }
-    @Published var patternInterval: Double { didSet { syncToCloud("patternInterval") } }
+    var colorSchemeRaw: String { didSet { syncToCloud("colorSchemeRaw") } }
+    var patternInterval: Double { didSet { syncToCloud("patternInterval") } }
 
     // Night Mode (roadmap 017–022; rules in NightMode.swift). REM 021: the night theme is its own
     // setting — colorSchemeRaw stays the DAY theme and Night Mode never writes it.
-    @Published var nightModeEnabled: Bool { didSet { syncToCloud("nightModeEnabled") } }
-    @Published var nightTriggerRaw: String { didSet { syncToCloud("nightTriggerRaw") } }
-    @Published var nightStartMinutes: Int { didSet { syncToCloud("nightStartMinutes") } }
-    @Published var nightEndMinutes: Int { didSet { syncToCloud("nightEndMinutes") } }
-    @Published var nightColorSchemeRaw: String { didSet { syncToCloud("nightColorSchemeRaw") } }
-    @Published var nightBrightness: Int { didSet { syncToCloud("nightBrightness") } }
+    var nightModeEnabled: Bool { didSet { syncToCloud("nightModeEnabled") } }
+    var nightTriggerRaw: String { didSet { syncToCloud("nightTriggerRaw") } }
+    var nightStartMinutes: Int { didSet { syncToCloud("nightStartMinutes") } }
+    var nightEndMinutes: Int { didSet { syncToCloud("nightEndMinutes") } }
+    var nightColorSchemeRaw: String { didSet { syncToCloud("nightColorSchemeRaw") } }
+    var nightBrightness: Int { didSet { syncToCloud("nightBrightness") } }
 
     // Leader/Follower
-    @Published var leaderDeviceName: String { didSet { syncToCloud("leaderDeviceName") } }
-    @Published var isLeader: Bool = false
-    @Published var leaderLastSeen: Date = .distantPast
+    var leaderDeviceName: String { didSet { syncToCloud("leaderDeviceName") } }
+    var isLeader: Bool = false
+    var leaderLastSeen: Date = .distantPast
     private let leaderTimeout: TimeInterval = 120 // 2 minutes
     private let heartbeatInterval: TimeInterval = 30
     private let followerCheckInterval: TimeInterval = 60
     private let backstopEveryTicks = 5 // × 60 s = settings re-read every 5 minutes
 
     // Remote commands — any device can request, leader executes
-    @Published var pauseRequested: Bool { didSet { if !initializing { pushRemoteCommand("pauseRequested") } } }
-    @Published var skipRequested: Bool { didSet { if !initializing { pushRemoteCommand("skipRequested") } } }
-    @Published var requestedStation: String { didSet { if !initializing { pushRemoteCommand("requestedStation") } } }
-    @Published var requestedSettings: String { didSet { if !initializing { pushRemoteCommand("requestedSettings") } } }
+    var pauseRequested: Bool { didSet { if !initializing { pushRemoteCommand("pauseRequested") } } }
+    var skipRequested: Bool { didSet { if !initializing { pushRemoteCommand("skipRequested") } } }
+    var requestedStation: String { didSet { if !initializing { pushRemoteCommand("requestedStation") } } }
+    var requestedSettings: String { didSet { if !initializing { pushRemoteCommand("requestedSettings") } } }
 
     static let settingKeys = ["showBase10", "use24Hour", "showDate", "showWeather", "showGlyphRain",
                               "glyphRainSizeRaw", "backgroundMusic", "playInBackground", "musicStationRaw",

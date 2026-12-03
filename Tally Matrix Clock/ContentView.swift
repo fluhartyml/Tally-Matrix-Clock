@@ -13,7 +13,7 @@ import MusicKit
 import AVKit
 
 struct ContentView: View {
-    @StateObject private var settings = CloudSettings.shared
+    @State private var settings = CloudSettings.shared
     @State private var playerManager = MusicPlaybackManager()
     @State private var currentTime = Date()
     @State private var showSettings = false
@@ -58,7 +58,7 @@ struct ContentView: View {
     static let burnInEvery: TimeInterval = 180
     static let burnInReach: CGFloat = 6
 
-    @StateObject private var locationManager = LocationManager()
+    @State private var locationManager = LocationManager()
 
     /// The look on screen right now: the night theme while Night Mode is on, else the day theme.
     /// REM 021: this only READS the two settings; Night Mode never writes the day theme.

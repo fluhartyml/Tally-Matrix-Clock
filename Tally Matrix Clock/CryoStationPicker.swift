@@ -12,7 +12,7 @@ import MusicKit
 // instead of folding open in place. Apple's Disclosure Controls are not supported on tvOS.
 struct CryoStationPicker: View {
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         ForEach(StationCategory.allCases, id: \.self) { category in
@@ -40,7 +40,7 @@ struct CryoStationPicker: View {
 private struct StationCategoryList: View {
     let category: StationCategory
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         List {
@@ -127,7 +127,7 @@ private struct StationPlayRow: View {
 
 private struct MyMusicList: View {
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         List {
@@ -170,7 +170,7 @@ private struct MyMusicList: View {
 
 private struct PlaylistLibraryList: View {
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         List {
@@ -190,7 +190,7 @@ private struct PlaylistLibraryList: View {
 private struct PlaylistTrackList: View {
     let playlist: Playlist
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
     @State private var songs: [Song] = []
 
     var body: some View {
@@ -231,7 +231,7 @@ private struct PlaylistTrackList: View {
 
 private struct AlbumLibraryList: View {
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         List {
@@ -255,7 +255,7 @@ private struct AlbumLibraryList: View {
 
 private struct ArtistLibraryList: View {
     @Bindable var player: MusicPlaybackManager
-    @ObservedObject var settings: CloudSettings
+    var settings: CloudSettings
 
     var body: some View {
         List {
