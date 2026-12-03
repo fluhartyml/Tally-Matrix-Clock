@@ -417,6 +417,7 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $showSettings) {
             SettingsView(settings: settings, playerManager: playerManager)
+                .presentationBackground(.background)
                 .onDisappear {
                     currentTime = Date()
                     updatePatterns()

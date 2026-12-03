@@ -391,18 +391,16 @@ struct SettingsView: View {
 
                         Divider()
 
-                        VStack(alignment: .leading, spacing: 20) {
-                            // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
-                            Picker("Color Scheme", selection: Binding(
-                                get: { colorScheme },
-                                set: { set(\.colorSchemeRaw, key: "colorSchemeRaw", $0.rawValue) }
-                            )) {
-                                ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                                    Text(opt.rawValue).tag(opt)
-                                }
+                        // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
+                        Picker("Color Scheme", selection: Binding(
+                            get: { colorScheme },
+                            set: { set(\.colorSchemeRaw, key: "colorSchemeRaw", $0.rawValue) }
+                        )) {
+                            ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
+                                Text(opt.rawValue).tag(opt)
                             }
-                            .pickerStyle(.inline)
                         }
+                        .pickerStyle(.inline)
 
                         Divider()
 
