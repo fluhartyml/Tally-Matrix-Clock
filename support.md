@@ -1,12 +1,13 @@
 Tally Matrix Clock - Support
-Version 1.0Last Updated: October 16, 2025
+Version 3.0
+Last Updated: December 3, 2026
 Getting Help
 Thank you for using Tally Matrix Clock! If you need assistance, you’re in the right place.
 Quick Start Guide
 How to Use the App
 	1.	Launch Tally Matrix Clock on your Apple TV
 	2.	The clock will immediately begin displaying the current time using illuminated matrix squares
-	3.	Press any directional button or the Play/Pause button on your Apple TV remote to access Settings
+	3.	Press Up or Down on your Apple TV remote to open Settings. Press Left or Right to change the color theme.
 Understanding the Display
 	•	Each digit of the time is shown by a matrix of squares
 	•	The number of lit squares equals the digit’s value
@@ -14,7 +15,7 @@ Understanding the Display
 	•	The leftmost 1×3 matrix shows the tens place of hours
 	•	In 12-hour mode, the bottom square of the leftmost matrix lights up to indicate PM
 Accessing Settings
-Press any direction on your Apple TV remote or the Play/Pause button to open the Settings menu.
+Press Up or Down on your Apple TV remote to open Settings. Press Left or Right to change the color theme. Click skips to the next song while music is playing; if music is not playing, Click opens Settings. Play/Pause pauses or resumes the music.
 Settings Explained
 Show Base-10 Time
 Toggle the traditional time display (like “12:11”) on or off at the bottom of the screen. Leave it on while learning, turn it off once you master reading the matrices.
@@ -45,7 +46,7 @@ Can I use this as a screensaver?
 Yes! Just leave the app running. It functions perfectly as an always-on clock display.
 Troubleshooting
 The app won’t open Settings
-Make sure you’re pressing directional buttons or Play/Pause on your Apple TV remote. The app responds to navigation commands.
+Press Up or Down on your Apple TV remote. Left and Right change the color theme instead of opening Settings.
 The time seems wrong
 Tally Matrix Clock uses your Apple TV’s system time. Check your Apple TV’s Settings > General > Date and Time to ensure your time zone is set correctly.
 Colors aren’t changing
@@ -69,12 +70,13 @@ Have an idea for a new feature? We’d love to hear it!
 Submit feature requests via GitHub Issues and tag them as “enhancement”:
 https://github.com/fluhartyml/Tally-Matrix-Clock/issues
 Contact
-Developer: Michael FluhartyEmail: support@inkwell.comGitHub: https://github.com/fluhartyml/Tally-Matrix-Clock
+Developer: Michael Fluharty
+Email: michael@fluharty.comGitHub: https://github.com/fluhartyml/Tally-Matrix-Clock
 System Requirements
 	•	Apple TV 4K (2nd generation) or later
 	•	Apple TV HD
-	•	tvOS 26 or later
+	•	tvOS 27 or later
 Privacy
-Tally Matrix Clock collects NO data. All settings are stored locally on your device. See our Privacy Policy for details.
+The developer collects no data. Settings are saved on your Apple TV and, when the Apple TVs in the home are signed in to the same iCloud account, in that household's private iCloud. They are never sent to the developer. See our Privacy Policy for details.
 Thank you for using Tally Matrix Clock!
 We hope you enjoy your new visual timepiece.
