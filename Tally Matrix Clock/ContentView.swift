@@ -675,7 +675,8 @@ struct ContentView: View {
             && Date().timeIntervalSince(lastSunAttempt) > 900
         guard settings.showWeather || sunDue else { return }
         guard let location = locationManager.location else {
-            locationManager.retryLocation()
+            // Roadmap 048: ask for location only when weather or sun-based Night Mode needs it.
+            locationManager.requestAccessIfNeeded()
             return
         }
         // Skip throttle if we haven't successfully fetched yet
