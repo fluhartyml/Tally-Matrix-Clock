@@ -28,8 +28,10 @@ import Foundation
 import Combine
 import UIKit
 import CloudKit
+import os
 
 class CloudSettings: ObservableObject {
+    private let cloudLogger = Logger(subsystem: "com.Inkwell.Tally-Matrix-Clock", category: "CloudSettings")
     static let shared = CloudSettings()
 
     // REM: under a test run, never talk to CloudKit (roadmap 014).
@@ -623,7 +625,7 @@ class CloudSettings: ObservableObject {
                 self.leaderLastSeen = seen
                 let elapsed = Date().timeIntervalSince(seen)
                 if elapsed > self.leaderTimeout, !self.isLeader, !self.leaderDeviceName.isEmpty {
-                    print("CloudKit: no check-in from the leader for \(Int(min(elapsed, 99999)))s — taking over")
+                    self.cloudLogger.info("CloudKit: no check-in from the leader for \(Int(min(elapsed, 99999)))s — taking over")
                     self.setAsLeader()
                 }
             }
@@ -655,7 +657,7 @@ class CloudSettings: ObservableObject {
     private func logOnce(_ message: String) {
         guard message != lastLoggedError else { return }
         lastLoggedError = message
-        print(message)
+        cloudLogger.info("\(message, privacy: .public)")
     }
 
     // MARK: - Leader Controls
