@@ -213,8 +213,8 @@ struct ContentView: View {
                                         .foregroundColor(textColor)
                                 }
                             }
-                            // Roadmap 043: Apple Weather's own attribution, same as Settings, bright enough to read.
-                            WeatherAttributionLabel()
+                            // Roadmap 043: Apple Weather's own mark on the clock. The legal page address stays in Settings only.
+                            WeatherAttributionLabel(showsLegalPageURL: false)
                         }
 
                         if settings.backgroundMusic && (!nowPlayingTitle.isEmpty || isFollower) {

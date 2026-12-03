@@ -507,6 +507,7 @@ struct IntervalButton: View {
 }
 
 struct WeatherAttributionLabel: View {
+    var showsLegalPageURL: Bool = true
     @State private var attribution: WeatherAttribution?
 
     var body: some View {
@@ -522,9 +523,11 @@ struct WeatherAttributionLabel: View {
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
-                Text(attribution.legalPageURL.absoluteString)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if showsLegalPageURL {
+                    Text(attribution.legalPageURL.absoluteString)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             } else {
                 Text(" Weather")
                     .font(.body)
