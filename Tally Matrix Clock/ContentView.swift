@@ -10,7 +10,6 @@ import Combine
 import WeatherKit
 import CoreLocation
 import MusicKit
-import MediaPlayer
 import AVKit
 
 struct ContentView: View {
@@ -486,10 +485,6 @@ struct ContentView: View {
                 stopBackgroundMusic()
             }
 
-            // Keep suppressing Now Playing overlay (re-override after track changes)
-            if settings.backgroundMusic && !isFollower {
-                suppressNowPlayingOverlay()
-            }
 
             // Check sleep timer countdown
             checkSleepTimer()
@@ -553,7 +548,6 @@ struct ContentView: View {
                     await MainActor.run {
                         nowPlayingTitle = playerManager.nowPlayingTitle
                         musicAuthorized = playerManager.isAuthorized
-                        suppressNowPlayingOverlay()
                     }
                     return // Success — exit retry loop
                 }
@@ -654,12 +648,6 @@ struct ContentView: View {
                 }
             }
         }
-    }
-
-    func suppressNowPlayingOverlay() {
-        var nowPlayingInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
-        nowPlayingInfo[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.video.rawValue
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
     }
 
     // REM (roadmap 013, 2026 NOV 23): the ONE weather path — LocationManager + this
