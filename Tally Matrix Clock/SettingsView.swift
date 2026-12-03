@@ -179,25 +179,16 @@ struct SettingsView: View {
                         .foregroundColor(tint.opacity(0.6))
                 }
 
-                Text("Night Color")
-                    .font(.system(size: 36))
-                    .foregroundColor(tint)
-                ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                    Button {
-                        set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", opt.rawValue)
-                    } label: {
-                        HStack {
-                            Image(systemName: settings.nightColorSchemeRaw == opt.rawValue ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 29))
-                            Text(opt.rawValue)
-                                .font(.system(size: 30))
-                            Spacer()
-                        }
-                        .padding(.vertical, 8)
+                // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
+                Picker("Night Color", selection: Binding(
+                    get: { ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson },
+                    set: { set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", $0.rawValue) }
+                )) {
+                    ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
+                        Text(opt.rawValue).tag(opt)
                     }
-                    .buttonStyle(SettingsFocusButtonStyle())
-                    .accessibilityAddTraits(settings.nightColorSchemeRaw == opt.rawValue ? .isSelected : [])
                 }
+                .pickerStyle(.inline)
 
                 Text("Night Brightness")
                     .font(.system(size: 36))
@@ -394,25 +385,21 @@ struct SettingsView: View {
                                 .font(.system(size: 36))
                                 .foregroundStyle(.white)
 
-                            // Off option
-                            Button {
-                                if isFollower {
-                                    settings.requestedStation = MusicStationOption.none.rawValue
-                                } else {
-                                    settings.musicStationRaw = MusicStationOption.none.rawValue
+                            // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
+                            Picker("Music", selection: Binding<Bool?>(
+                                get: { musicStation == .none ? true : nil },
+                                set: { isOff in
+                                    guard isOff == true else { return }
+                                    if isFollower {
+                                        settings.requestedStation = MusicStationOption.none.rawValue
+                                    } else {
+                                        settings.musicStationRaw = MusicStationOption.none.rawValue
+                                    }
                                 }
-                            } label: {
-                                HStack {
-                                    Image(systemName: musicStation == .none ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 29))
-                                    Text("Off")
-                                        .font(.system(size: 30))
-                                    Spacer()
-                                }
-                                .padding(.vertical, 8)
+                            )) {
+                                Text("Off").tag(Optional(true))
                             }
-                            .buttonStyle(SettingsFocusButtonStyle())
-                            .accessibilityAddTraits(musicStation == .none ? .isSelected : [])
+                            .pickerStyle(.inline)
 
                             // Station picker — app controls presentation
                             CryoStationPicker(
@@ -426,30 +413,16 @@ struct SettingsView: View {
                         Divider().background(subtleTint)
 
                         VStack(alignment: .leading, spacing: 20) {
-                            Text("Color Scheme")
-                                .font(.system(size: 36))
-                                .foregroundColor(tint)
-
-                            ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                                Button {
-                                    if isFollower {
-                                        settings.requestSettingChange(key: "colorSchemeRaw", value: opt.rawValue)
-                                    } else {
-                                        settings.colorSchemeRaw = opt.rawValue
-                                    }
-                                } label: {
-                                    HStack {
-                                        Image(systemName: colorScheme == opt ? "checkmark.circle.fill" : "circle")
-                                            .font(.system(size: 29))
-                                        Text(opt.rawValue)
-                                            .font(.system(size: 30))
-                                        Spacer()
-                                    }
-                                    .padding(.vertical, 8)
+                            // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
+                            Picker("Color Scheme", selection: Binding(
+                                get: { colorScheme },
+                                set: { set(\.colorSchemeRaw, key: "colorSchemeRaw", $0.rawValue) }
+                            )) {
+                                ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
+                                    Text(opt.rawValue).tag(opt)
                                 }
-                                .buttonStyle(SettingsFocusButtonStyle())
-                                .accessibilityAddTraits(colorScheme == opt ? .isSelected : [])
                             }
+                            .pickerStyle(.inline)
                         }
 
                         Divider().background(subtleTint)
