@@ -78,8 +78,6 @@ struct SettingsView: View {
                         .font(.callout)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
-                        .background(selected == v ? accentTint : Color.gray.opacity(0.3))
-                        .cornerRadius(8)
                 }
                 .accessibilityAddTraits(selected == v ? .isSelected : [])
             }
@@ -103,8 +101,6 @@ struct SettingsView: View {
             .font(.callout)
             .padding(.vertical, 20)
             .padding(.horizontal, 24)
-            .background(Color.gray.opacity(0.3))
-            .cornerRadius(8)
         }
         // REM 2026 NOV 24 — his word: "when i press right it was supposed to jump by hour and
         // predd left it was supposed to reverse in 15 minute intervals". Right = +1 hour,
@@ -140,13 +136,12 @@ struct SettingsView: View {
         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
         Toggle("Night Mode", isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled"))
             .font(.headline)
-            .foregroundStyle(.white)
 
         if settings.nightModeEnabled {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Turns On")
                     .font(.headline)
-                    .foregroundColor(tint)
+                    .foregroundStyle(.primary)
                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                 Picker("Turns On", selection: Binding(
                     get: { nightTrigger },
@@ -161,20 +156,20 @@ struct SettingsView: View {
                 if nightTrigger == .schedule {
                     Text("Starts")
                         .font(.headline)
-                        .foregroundColor(tint)
+                        .foregroundStyle(.primary)
                     timeStepper(settings.nightStartMinutes, name: "Starts") {
                         set(\.nightStartMinutes, key: "nightStartMinutes", $0)
                     }
                     Text("Ends")
                         .font(.headline)
-                        .foregroundColor(tint)
+                        .foregroundStyle(.primary)
                     timeStepper(settings.nightEndMinutes, name: "Ends") {
                         set(\.nightEndMinutes, key: "nightEndMinutes", $0)
                     }
                 } else {
                     Text(sunCaption)
                         .font(.body)
-                        .foregroundColor(tint.opacity(0.6))
+                        .foregroundStyle(.secondary)
                 }
 
                 // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
@@ -190,7 +185,7 @@ struct SettingsView: View {
 
                 Text("Night Brightness")
                     .font(.headline)
-                    .foregroundColor(tint)
+                    .foregroundStyle(.primary)
                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                 Picker("Night Brightness", selection: Binding(
                     get: { settings.nightBrightness },
@@ -209,16 +204,9 @@ struct SettingsView: View {
         colorScheme == .crimson
     }
 
-    private var tint: Color {
-        isCrimson ? Color(red: 0.6, green: 0.0, blue: 0.05) : .white
-    }
-
-    private var accentTint: Color {
-        isCrimson ? Color(red: 0.6, green: 0.0, blue: 0.05) : .blue
-    }
-
-    private var subtleTint: Color {
-        isCrimson ? Color(red: 0.6, green: 0.0, blue: 0.05).opacity(0.3) : Color.white.opacity(0.3)
+    /// Roadmap 040: one accent via .tint. Crimson uses the theme color; otherwise Apple's accent.
+    private var settingsAccent: Color {
+        isCrimson ? Color(red: 0.6, green: 0.0, blue: 0.05) : Color.accentColor
     }
 
     var body: some View {
@@ -227,24 +215,21 @@ struct SettingsView: View {
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Show Base-10 Time", isOn: followerBinding(for: \.showBase10, key: "showBase10"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("24-Hour Clock", isOn: followerBinding(for: \.use24Hour, key: "use24Hour"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // REM 11-24 — his wording: "say time with center button long press". Per TV, not synced.
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Say Time with Center Button Long Press", isOn: $sayTimeOnLongPress)
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // REM 11-24 — his "announce on the quarter, half or hour". Per TV, not synced.
                         VStack(alignment: .leading, spacing: 15) {
                             Text("Say Time Automatically")
                                 .font(.headline)
-                                .foregroundColor(tint)
+                                .foregroundStyle(.primary)
                             // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                             Picker("Say Time Automatically", selection: Binding(
                                 get: { SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off },
@@ -263,39 +248,34 @@ struct SettingsView: View {
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Say Time While Music Plays", isOn: $sayTimeWithMusic)
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // REM 11-24 — his "whisper during sleep mode toggle": quieter while Night Mode shows. Per TV.
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Whisper During Night Mode", isOn: $whisperDuringNight)
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Show Date", isOn: followerBinding(for: \.showDate, key: "showDate"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Show Weather", isOn: followerBinding(for: \.showWeather, key: "showWeather"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         if settings.showWeather {
-                            WeatherAttributionLabel(tint: tint)
+                            WeatherAttributionLabel()
                                 .padding(.vertical, 4)
                         }
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Glyph Rain", isOn: followerBinding(for: \.showGlyphRain, key: "showGlyphRain"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         if settings.showGlyphRain {
                             VStack(alignment: .leading, spacing: 20) {
                                 Text("Rain Size")
                                     .font(.headline)
-                                    .foregroundColor(tint)
+                                    .foregroundStyle(.primary)
 
                                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                                 Picker("Rain Size", selection: Binding(
@@ -310,19 +290,18 @@ struct SettingsView: View {
                             }
                         }
 
-                        Divider().background(subtleTint)
+                        Divider()
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle("Background Music", isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic"))
                             .font(.headline)
-                            .foregroundStyle(.white)
 
                         if settings.backgroundMusic {
                             // Shuffle / Repeat
                             VStack(alignment: .leading, spacing: 20) {
                                 Text("Playback")
                                     .font(.headline)
-                                    .foregroundColor(tint)
+                                    .foregroundStyle(.primary)
 
                                 HStack(spacing: 20) {
                                     Button {
@@ -333,11 +312,12 @@ struct SettingsView: View {
                                                 .font(.body)
                                             Text("Shuffle")
                                                 .font(.callout)
+                                            if playerManager.isShuffleEnabled {
+                                                Image(systemName: "checkmark")
+                                            }
                                         }
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 20)
-                                        .background(playerManager.isShuffleEnabled ? accentTint : Color.gray.opacity(0.3))
-                                        .cornerRadius(8)
                                     }
                                     .accessibilityAddTraits(playerManager.isShuffleEnabled ? .isSelected : [])
 
@@ -352,8 +332,6 @@ struct SettingsView: View {
                                         }
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 20)
-                                        .background(playerManager.repeatMode != .none ? accentTint : Color.gray.opacity(0.3))
-                                        .cornerRadius(8)
                                     }
                                 }
                             }
@@ -362,7 +340,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 20) {
                                 Text("Timer")
                                     .font(.headline)
-                                    .foregroundColor(tint)
+                                    .foregroundStyle(.primary)
 
                                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                                 Picker("Timer", selection: Binding(
@@ -379,7 +357,6 @@ struct SettingsView: View {
                             // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                             Toggle("Play in Background", isOn: followerBinding(for: \.playInBackground, key: "playInBackground"))
                                 .font(.headline)
-                                .foregroundStyle(.white)
 
                             // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
                             Picker("Music", selection: Binding<Bool?>(
@@ -403,10 +380,9 @@ struct SettingsView: View {
                                 settings: settings
                             )
                             .font(.body.monospaced())
-                            .foregroundColor(.white)
                         }
 
-                        Divider().background(subtleTint)
+                        Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
                             // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
@@ -421,17 +397,17 @@ struct SettingsView: View {
                             .pickerStyle(.inline)
                         }
 
-                        Divider().background(subtleTint)
+                        Divider()
 
                         // REM 022: Night Mode sits right after Color Scheme.
                         nightModeSection
 
-                        Divider().background(subtleTint)
+                        Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
                             Text("Pattern Change Interval")
                                 .font(.headline)
-                                .foregroundColor(tint)
+                                .foregroundStyle(.primary)
 
                             // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                             Picker("Pattern Change Interval", selection: followerDoubleBinding(for: \.patternInterval, key: "patternInterval")) {
@@ -443,12 +419,12 @@ struct SettingsView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        Divider().background(subtleTint)
+                        Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
                             Text("Multi-TV Sync")
                                 .font(.headline)
-                                .foregroundColor(tint)
+                                .foregroundStyle(.primary)
 
                             Button {
                                 if settings.isLeader {
@@ -463,25 +439,25 @@ struct SettingsView: View {
                                     Spacer()
                                     Text(settings.isLeader ? "On" : "Off")
                                         .font(.callout)
-                                        .foregroundColor(settings.isLeader ? (isCrimson ? tint : .green) : .gray)
+                                        .foregroundStyle(settings.isLeader ? Color.accentColor : .secondary)
                                 }
                                 .padding(.vertical, 8)
                             }
 
                             Text(settings.isLeader ? "This TV controls settings for all TVs" : settings.leaderDeviceName.isEmpty ? "No leader set — all TVs independent" : "Following: \(settings.leaderDeviceName)")
                                 .font(.body)
-                                .foregroundColor(tint.opacity(0.6))
+                                .foregroundStyle(.secondary)
 
                             if settings.isLeader {
-                                Divider().background(subtleTint)
+                                Divider()
 
                                 Text("AirPlay Speakers")
                                     .font(.headline)
-                                    .foregroundColor(tint)
+                                    .foregroundStyle(.primary)
 
                                 Text("Select other TVs to stream audio from this leader")
                                     .font(.body)
-                                    .foregroundColor(tint.opacity(0.6))
+                                    .foregroundStyle(.secondary)
 
                                 AirPlayPickerView()
                                     .frame(width: 80, height: 80)
@@ -491,18 +467,15 @@ struct SettingsView: View {
             .padding(.horizontal, 80)
             .padding(.bottom, 30)
             .navigationTitle("Settings")
-            .background(Color.black.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
-        .background(Color.black.ignoresSafeArea())
+        .tint(settingsAccent)
     }
 }
 
 struct AirPlayPickerView: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
-        picker.activeTintColor = .systemBlue
-        picker.tintColor = .white
         return picker
     }
 
@@ -522,8 +495,6 @@ struct IntervalButton: View {
                 .font(.callout)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
-                .background(currentInterval == interval ? tint : Color.gray.opacity(0.3))
-                .cornerRadius(8)
         }
         .accessibilityLabel("\(Int(interval)) seconds")
         .accessibilityAddTraits(currentInterval == interval ? .isSelected : [])
@@ -531,7 +502,6 @@ struct IntervalButton: View {
 }
 
 struct WeatherAttributionLabel: View {
-    let tint: Color
     @State private var attribution: WeatherAttribution?
 
     var body: some View {
@@ -545,15 +515,15 @@ struct WeatherAttributionLabel: View {
                 } placeholder: {
                     Text(" Weather")
                         .font(.body)
-                        .foregroundColor(tint.opacity(0.6))
+                        .foregroundStyle(.secondary)
                 }
                 Text(attribution.legalPageURL.absoluteString)
                     .font(.caption2)
-                    .foregroundColor(tint.opacity(0.4))
+                    .foregroundStyle(.secondary)
             } else {
                 Text(" Weather")
                     .font(.body)
-                    .foregroundColor(tint.opacity(0.6))
+                    .foregroundStyle(.secondary)
             }
         }
         .task {
