@@ -274,9 +274,6 @@ struct ContentView: View {
 
 
             }
-        .onChange(of: timeline.date, initial: true) { _, date in
-            currentTime = date
-        }
         }
 
         .onPreferenceChange(TextTargetKey.self) { targets in
@@ -431,6 +428,7 @@ struct ContentView: View {
     }
     
     private func runClockChores() {
+            currentTime = Date()
             evaluateNight()
 
             let t = tallyTime
