@@ -33,7 +33,6 @@ struct ContentView: View {
     @State private var musicAuthorized = false
     @State private var nowPlayingTitle: String = ""
     @State private var sleepTimerEnd: Date? = nil
-    @State private var sleepTimerRemaining: String = ""
     @State private var currentSongTitle: String = ""
     @State private var currentArtistName: String = ""
     @State private var currentArtworkURL: URL? = nil
@@ -231,10 +230,13 @@ struct ContentView: View {
                                     .font(.callout)
                                     .foregroundColor(textColor)
                                     .lineLimit(1)
-                                if !sleepTimerRemaining.isEmpty {
-                                    Text("· \(sleepTimerRemaining)")
-                                        .font(.body.weight(.light))
-                                        .foregroundColor(textColor.opacity(0.6))
+                                if let end = sleepTimerEnd, end > Date.now {
+                                    HStack(spacing: 6) {
+                                        Text("·")
+                                        Text(timerInterval: Date.now...end, countsDown: true)
+                                    }
+                                    .font(.body.weight(.light))
+                                    .foregroundColor(textColor.opacity(0.6))
                                 }
                             }
                         }
@@ -524,18 +526,20 @@ struct ContentView: View {
     var minutesTens: Int { tallyTime.minutesTens }
     var minutesOnes: Int { tallyTime.minutesOnes }
 
+    // Roadmap 041: Apple's date format styles, so the time and date follow the TV's language.
+    // The 12/24-hour switch feeds the hour cycle.
     var baseTimeString: String {
-        let format = settings.use24Hour ? "HH:mm" : "h:mm a"
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = format
-        return formatter.string(from: currentTime)
+        currentTime.formatted(Self.timeFormat(use24Hour: settings.use24Hour))
     }
 
     var dateString: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE, MMMM d, yyyy"
-        return formatter.string(from: currentTime)
+        currentTime.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
+    }
+
+    static func timeFormat(use24Hour: Bool) -> Date.FormatStyle {
+        var components = Locale.Components(locale: .autoupdatingCurrent)
+        components.hourCycle = use24Hour ? .zeroToTwentyThree : .oneToTwelve
+        return Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(components: components))
     }
 
     var isFollower: Bool {
@@ -610,7 +614,6 @@ struct ContentView: View {
     func startSleepTimer(minutes: Int) {
         if minutes == 0 {
             sleepTimerEnd = nil
-            sleepTimerRemaining = ""
             settings.sleepTimerMinutes = 0
             return
         }
@@ -620,19 +623,13 @@ struct ContentView: View {
 
     func checkSleepTimer() {
         guard let end = sleepTimerEnd else {
-            sleepTimerRemaining = ""
             return
         }
         let remaining = end.timeIntervalSinceNow
         if remaining <= 0 {
             stopBackgroundMusic()
             sleepTimerEnd = nil
-            sleepTimerRemaining = ""
             settings.sleepTimerMinutes = 0
-        } else {
-            let mins = Int(remaining) / 60
-            let secs = Int(remaining) % 60
-            sleepTimerRemaining = String(format: "%d:%02d", mins, secs)
         }
     }
 
