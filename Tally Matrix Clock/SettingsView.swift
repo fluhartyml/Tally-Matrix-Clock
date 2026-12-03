@@ -81,7 +81,6 @@ struct SettingsView: View {
                         .background(selected == v ? accentTint : Color.gray.opacity(0.3))
                         .cornerRadius(8)
                 }
-                .buttonStyle(SettingsFocusButtonStyle())
                 .accessibilityAddTraits(selected == v ? .isSelected : [])
             }
         }
@@ -107,7 +106,6 @@ struct SettingsView: View {
             .background(Color.gray.opacity(0.3))
             .cornerRadius(8)
         }
-        .buttonStyle(SettingsFocusButtonStyle())
         // REM 2026 NOV 24 — his word: "when i press right it was supposed to jump by hour and
         // predd left it was supposed to reverse in 15 minute intervals". Right = +1 hour,
         // Left = back 15 minutes (fine-tune). Click still jumps an hour.
@@ -341,7 +339,6 @@ struct SettingsView: View {
                                         .background(playerManager.isShuffleEnabled ? accentTint : Color.gray.opacity(0.3))
                                         .cornerRadius(8)
                                     }
-                                    .buttonStyle(SettingsFocusButtonStyle())
                                     .accessibilityAddTraits(playerManager.isShuffleEnabled ? .isSelected : [])
 
                                     Button {
@@ -358,7 +355,6 @@ struct SettingsView: View {
                                         .background(playerManager.repeatMode != .none ? accentTint : Color.gray.opacity(0.3))
                                         .cornerRadius(8)
                                     }
-                                    .buttonStyle(SettingsFocusButtonStyle())
                                 }
                             }
 
@@ -471,7 +467,6 @@ struct SettingsView: View {
                                 }
                                 .padding(.vertical, 8)
                             }
-                            .buttonStyle(SettingsFocusButtonStyle())
 
                             Text(settings.isLeader ? "This TV controls settings for all TVs" : settings.leaderDeviceName.isEmpty ? "No leader set — all TVs independent" : "Following: \(settings.leaderDeviceName)")
                                 .font(.system(size: 29))
@@ -500,149 +495,6 @@ struct SettingsView: View {
         }
         .preferredColorScheme(.dark)
         .background(Color.black.ignoresSafeArea())
-        .background(SettingsBackgroundDarkener())
-    }
-}
-
-/// tvOS paints the Form and the sheet with a light system background a moment after Settings opens,
-/// which washes out the white labels. scrollContentBackground is unavailable on tvOS, so this walks
-/// the UIKit views behind Settings and turns those light backgrounds black.
-private struct SettingsBackgroundDarkener: UIViewRepresentable {
-    func makeUIView(context: Context) -> ProbeView {
-        ProbeView()
-    }
-
-    func updateUIView(_ uiView: ProbeView, context: Context) {
-        uiView.darken()
-    }
-
-    final class ProbeView: UIView {
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            isUserInteractionEnabled = false
-            backgroundColor = .clear
-        }
-
-        required init?(coder: NSCoder) {
-            super.init(coder: coder)
-            isUserInteractionEnabled = false
-            backgroundColor = .clear
-        }
-
-        private var focusWatch: Timer?
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            darken()
-            for delay in [0.05, 0.2, 0.5, 1.0, 2.0] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                    self?.darken()
-                }
-            }
-            focusWatch?.invalidate()
-            if window != nil {
-                focusWatch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-                    self?.darken()
-                }
-            }
-        }
-
-        override func willMove(toWindow newWindow: UIWindow?) {
-            super.willMove(toWindow: newWindow)
-            if newWindow == nil {
-                focusWatch?.invalidate()
-                focusWatch = nil
-            }
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            darken()
-        }
-
-        func darken() {
-            guard let window else { return }
-            var root: UIView = self
-            while let parent = root.superview, !(parent is UIWindow) {
-                root = parent
-            }
-            paint(root, in: window)
-        }
-
-        private func paint(_ view: UIView, in window: UIWindow) {
-            if view !== self {
-                if let effectView = view as? UIVisualEffectView {
-                    effectView.effect = nil
-                    effectView.backgroundColor = .black
-                    effectView.contentView.backgroundColor = .black
-                } else if isLargeLightBackground(view, in: window) {
-                    view.backgroundColor = .black
-                } else if isBrightFocusRow(view, in: window) {
-                    // Michael 2026-12-03: the focused Form row is pure white and too bright.
-                    // Dim that focus platter to a dark gray so the row stays marked without glaring.
-                    let dim = UIColor(white: 0.22, alpha: 1)
-                    view.backgroundColor = dim
-                    view.layer.backgroundColor = dim.cgColor
-                }
-            }
-            lightenDarkText(view)
-            for child in view.subviews {
-                paint(child, in: window)
-            }
-        }
-
-        private func lightenDarkText(_ view: UIView) {
-            if let label = view as? UILabel, isDark(label.textColor) {
-                label.textColor = .white
-            }
-            if let button = view as? UIButton {
-                for state in [UIControl.State.normal, .focused, .selected, .highlighted] {
-                    if let color = button.titleColor(for: state), isDark(color) {
-                        button.setTitleColor(.white, for: state)
-                    }
-                }
-            }
-        }
-
-        private func isDark(_ color: UIColor?) -> Bool {
-            guard let color else { return false }
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
-            return r < 0.35 && g < 0.35 && b < 0.35
-        }
-
-        private func isBrightFocusRow(_ view: UIView, in window: UIWindow) -> Bool {
-            let frame = view.convert(view.bounds, to: window)
-            let windowWidth = window.bounds.width
-            let windowHeight = window.bounds.height
-            guard windowWidth > 0, windowHeight > 0 else { return false }
-            let widthRatio = frame.width / windowWidth
-            let heightRatio = frame.height / windowHeight
-            guard widthRatio > 0.45, heightRatio > 0.025, heightRatio < 0.16 else { return false }
-            if isLight(view.backgroundColor) { return true }
-            if let cg = view.layer.backgroundColor {
-                return isLight(UIColor(cgColor: cg))
-            }
-            return false
-        }
-
-        private func isLight(_ color: UIColor?) -> Bool {
-            guard let color else { return false }
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
-            return r > 0.75 && g > 0.75 && b > 0.75
-        }
-
-        private func isLargeLightBackground(_ view: UIView, in window: UIWindow) -> Bool {
-            let frame = view.convert(view.bounds, to: window)
-            let area = frame.width * frame.height
-            let windowArea = window.bounds.width * window.bounds.height
-            guard windowArea > 0, area / windowArea > 0.25 else { return false }
-            guard let color = view.backgroundColor else { return false }
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.4 else { return false }
-            return r > 0.75 && g > 0.75 && b > 0.75
-        }
     }
 }
 
@@ -673,7 +525,6 @@ struct IntervalButton: View {
                 .background(currentInterval == interval ? tint : Color.gray.opacity(0.3))
                 .cornerRadius(8)
         }
-        .buttonStyle(SettingsFocusButtonStyle())
         .accessibilityLabel("\(Int(interval)) seconds")
         .accessibilityAddTraits(currentInterval == interval ? .isSelected : [])
     }
