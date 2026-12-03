@@ -8,449 +8,267 @@
 import SwiftUI
 import MusicKit
 
+// Roadmap 038: each music category is a NavigationLink that opens its own list,
+// instead of folding open in place. Apple's Disclosure Controls are not supported on tvOS.
 struct CryoStationPicker: View {
     @Bindable var player: MusicPlaybackManager
     @ObservedObject var settings: CloudSettings
 
-    @State private var expandedCategories: Set<StationCategory> = []
-    @State private var expandedDecades: Set<BillboardDecade> = []
-    @State private var asmrExpanded = false
-    @State private var myMusicExpanded = false
-    @State private var playlistsExpanded = false
-    @State private var albumsExpanded = false
-    @State private var artistsExpanded = false
-    @State private var libraryLoaded = false
-    @State private var expandedPlaylistID: MusicItemID?
-    @State private var revealedSongs: [Song] = []
-    @State private var playlistTrackCounts: [MusicItemID: Int] = [:]
-
-    init(
-        player: MusicPlaybackManager,
-        settings: CloudSettings
-    ) {
-        self.player = player
-        self.settings = settings
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(StationCategory.allCases, id: \.self) { category in
-                if category == .billboard {
-                    billboardCategoryPicker
-                } else {
-                    stationCategoryPicker(category: category)
-                }
-            }
-
-            myMusicPicker
-        }
-    }
-
-    // MARK: - Station Category
-
-    private func stationCategoryPicker(category: StationCategory) -> some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    if expandedCategories.contains(category) {
-                        expandedCategories.remove(category)
-                    } else {
-                        expandedCategories.insert(category)
-                    }
-                }
+        ForEach(StationCategory.allCases, id: \.self) { category in
+            NavigationLink {
+                StationCategoryList(category: category, player: player, settings: settings)
             } label: {
                 HStack {
-                    Image(systemName: expandedCategories.contains(category) ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
                     Text(category.rawValue)
-
                     Spacer()
-
-                    if !expandedCategories.contains(category) &&
-                        player.currentStation.category == category {
+                    if player.currentStation != .none && player.currentStation.category == category {
                         Image(systemName: "checkmark")
                     }
                 }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 8)
             }
+        }
 
-            if expandedCategories.contains(category) {
+        NavigationLink {
+            MyMusicList(player: player, settings: settings)
+        } label: {
+            Label("My Music", systemImage: "music.note.house.fill")
+        }
+    }
+}
+
+private struct StationCategoryList: View {
+    let category: StationCategory
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+
+    var body: some View {
+        List {
+            if category == .billboard {
+                StationPlayRow(station: .top100USA, player: player)
+                ForEach(BillboardDecade.allCases, id: \.self) { decade in
+                    NavigationLink {
+                        StationList(
+                            title: decade.rawValue,
+                            stations: MusicStationOption.stations(for: decade),
+                            player: player
+                        )
+                    } label: {
+                        HStack {
+                            Text(decade.rawValue)
+                            Spacer()
+                            if player.currentStation.decade == decade {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } else {
                 ForEach(MusicStationOption.stations(for: category), id: \.self) { station in
-                    stationRow(station: station)
+                    StationPlayRow(station: station, player: player)
                 }
 
                 if category == .nature {
-                    asmrSubSection
-                }
-            }
-        }
-    }
-
-    // MARK: - ASMR
-
-    private var asmrSubSection: some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    asmrExpanded.toggle()
-                }
-            } label: {
-                HStack {
-                    Image(systemName: asmrExpanded ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
-                    Text("ASMR")
-
-                    Spacer()
-
-                    if !asmrExpanded &&
-                        MusicStationOption.asmrStations.contains(player.currentStation) {
-                        Image(systemName: "checkmark")
-                    }
-                }
-                .padding(.vertical, 8)
-                .padding(.leading, 28)
-                .padding(.trailing, 8)
-            }
-
-            if asmrExpanded {
-                ForEach(MusicStationOption.asmrStations, id: \.self) { station in
-                    stationRow(station: station, indent: true)
-                }
-            }
-        }
-    }
-
-    // MARK: - Billboard / Popular Hits
-
-    private var billboardCategoryPicker: some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    if expandedCategories.contains(.billboard) {
-                        expandedCategories.remove(.billboard)
-                    } else {
-                        expandedCategories.insert(.billboard)
-                    }
-                }
-            } label: {
-                HStack {
-                    Image(systemName: expandedCategories.contains(.billboard) ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
-                    Text("Popular Hits")
-
-                    Spacer()
-
-                    if !expandedCategories.contains(.billboard) &&
-                        player.currentStation.category == .billboard {
-                        Image(systemName: "checkmark")
-                    }
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 8)
-            }
-
-            if expandedCategories.contains(.billboard) {
-                stationRow(station: .top100USA)
-
-                ForEach(BillboardDecade.allCases, id: \.self) { decade in
-                    decadePicker(decade: decade)
-                }
-            }
-        }
-    }
-
-    private func decadePicker(decade: BillboardDecade) -> some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    if expandedDecades.contains(decade) {
-                        expandedDecades.remove(decade)
-                    } else {
-                        expandedDecades.insert(decade)
-                    }
-                }
-            } label: {
-                HStack {
-                    Image(systemName: expandedDecades.contains(decade) ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
-                    Text(decade.rawValue)
-
-                    Spacer()
-
-                    if !expandedDecades.contains(decade) &&
-                        player.currentStation.decade == decade {
-                        Image(systemName: "checkmark")
-                    }
-                }
-                .padding(.vertical, 8)
-                .padding(.leading, 28)
-                .padding(.trailing, 8)
-            }
-
-            if expandedDecades.contains(decade) {
-                ForEach(MusicStationOption.stations(for: decade), id: \.self) { station in
-                    stationRow(station: station, indent: true)
-                }
-            }
-        }
-    }
-
-    // MARK: - Station Row
-
-    private func stationRow(station: MusicStationOption, indent: Bool = false) -> some View {
-        Button {
-            Task {
-                await player.play(station: station)
-            }
-        } label: {
-            HStack {
-                Image(systemName: player.currentStation == station ? "checkmark.circle.fill" : "circle")
-
-                Text(station.rawValue)
-
-                Spacer()
-            }
-            .padding(.vertical, 6)
-            .padding(.leading, indent ? 48 : 28)
-            .padding(.trailing, 8)
-        }
-    }
-
-    // MARK: - My Music
-
-    private var myMusicPicker: some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    myMusicExpanded.toggle()
-                    if myMusicExpanded && !libraryLoaded {
-                        libraryLoaded = true
-                        Task { await player.loadLibrary() }
-                    }
-                }
-            } label: {
-                HStack {
-                    Image(systemName: myMusicExpanded ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
-                    Image(systemName: "music.note.house.fill")
-
-                    Text("My Music")
-
-                    Spacer()
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, 8)
-            }
-
-            if myMusicExpanded {
-                // Playlists
-                librarySubSection(
-                    title: "Playlists",
-                    count: player.libraryPlaylists.count,
-                    isExpanded: $playlistsExpanded
-                ) {
-                    ForEach(player.libraryPlaylists, id: \.id) { playlist in
-                        playlistRevealRow(playlist: playlist)
-                    }
-                    .onAppear { loadAllPlaylistCounts() }
-                }
-
-                // Albums
-                librarySubSection(
-                    title: "Albums",
-                    count: player.libraryAlbums.count,
-                    isExpanded: $albumsExpanded
-                ) {
-                    ForEach(player.libraryAlbums, id: \.id) { album in
-                        Button {
-                            settings.musicStationRaw = MusicStationOption.none.rawValue
-                            Task { await player.playAlbum(album) }
-                        } label: {
-                            HStack {
-                                Image(systemName: "square.stack")
-
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(album.title)
-                                        .lineLimit(1)
-                                    Text(album.artistName)
-                                        .lineLimit(1)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(.vertical, 6)
-                            .padding(.leading, 48)
-                            .padding(.trailing, 8)
-                        }
-                    }
-                }
-
-                // Artists
-                librarySubSection(
-                    title: "Artists",
-                    count: player.libraryArtists.count,
-                    isExpanded: $artistsExpanded
-                ) {
-                    ForEach(player.libraryArtists, id: \.id) { artist in
-                        Button {
-                            settings.musicStationRaw = MusicStationOption.none.rawValue
-                            Task { await player.loadSongs(for: artist) }
-                        } label: {
-                            HStack {
-                                Image(systemName: "person.fill")
-
-                                Text(artist.name)
-                                    .lineLimit(1)
-
-                                Spacer()
-                            }
-                            .padding(.vertical, 6)
-                            .padding(.leading, 48)
-                            .padding(.trailing, 8)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func librarySubSection<Content: View>(
-        title: String,
-        count: Int,
-        isExpanded: Binding<Bool>,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.wrappedValue.toggle()
-                }
-            } label: {
-                HStack {
-                    Image(systemName: isExpanded.wrappedValue ? "chevron.down" : "chevron.right")
-                        .frame(width: 20)
-
-                    Text(title)
-
-                    Spacer()
-
-                    Text("\(count)")
-                }
-                .padding(.vertical, 8)
-                .padding(.leading, 28)
-                .padding(.trailing, 8)
-            }
-
-            if isExpanded.wrappedValue {
-                content()
-            }
-        }
-    }
-
-    // MARK: - Playlist Track Count Loader
-
-    private func loadAllPlaylistCounts() {
-        for playlist in player.libraryPlaylists {
-            guard playlistTrackCounts[playlist.id] == nil else { continue }
-            Task {
-                let detailed = try? await playlist.with([.tracks])
-                let count = detailed?.tracks?.count ?? 0
-                await MainActor.run {
-                    playlistTrackCounts[playlist.id] = count
-                }
-            }
-        }
-    }
-
-    // MARK: - Playlist Reveal Row
-
-    private func playlistRevealRow(playlist: Playlist) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    if expandedPlaylistID == playlist.id {
-                        expandedPlaylistID = nil
-                        revealedSongs = []
-                    } else {
-                        expandedPlaylistID = playlist.id
-                        Task {
-                            let detailed = try? await playlist.with([.tracks])
-                            let tracks = detailed?.tracks ?? []
-                            revealedSongs = tracks.compactMap { track in
-                                if case let .song(song) = track { return song }
-                                return nil
-                            }
-                            playlistTrackCounts[playlist.id] = revealedSongs.count
-                        }
-                    }
-                }
-            } label: {
-                HStack {
-                    Image(systemName: expandedPlaylistID == playlist.id ? "chevron.down" : "music.note.list")
-
-                    Text(playlist.name)
-                        .lineLimit(1)
-
-                    Spacer()
-
-                    if expandedPlaylistID == playlist.id {
-                        Text("\(revealedSongs.count) tracks")
-                    } else if let count = playlistTrackCounts[playlist.id] {
-                        Text("\(count)")
-                    }
-                }
-                .padding(.vertical, 6)
-                .padding(.leading, 48)
-                .padding(.trailing, 8)
-            }
-
-            // Revealed track list
-            if expandedPlaylistID == playlist.id {
-                // Play All
-                Button {
-                    settings.musicStationRaw = MusicStationOption.none.rawValue
-                    Task { await player.playPlaylist(playlist) }
-                } label: {
-                    HStack {
-                        Image(systemName: "play.fill")
-
-                        Text("Play All (\(revealedSongs.count) tracks)")
-
-                        Spacer()
-                    }
-                    .padding(.vertical, 4)
-                    .padding(.leading, 62)
-                    .padding(.trailing, 8)
-                }
-
-                // Individual songs
-                ForEach(revealedSongs, id: \.id) { song in
-                    Button {
-                        settings.musicStationRaw = MusicStationOption.none.rawValue
-                        Task { await player.playSong(song) }
+                    NavigationLink {
+                        StationList(
+                            title: "ASMR",
+                            stations: MusicStationOption.asmrStations,
+                            player: player
+                        )
                     } label: {
                         HStack {
-                            Text(song.title)
-                                .lineLimit(1)
-
+                            Text("ASMR")
                             Spacer()
-
-                            Text(song.artistName)
-                                .lineLimit(1)
+                            if MusicStationOption.asmrStations.contains(player.currentStation) {
+                                Image(systemName: "checkmark")
+                            }
                         }
-                        .padding(.vertical, 4)
-                        .padding(.leading, 62)
-                        .padding(.trailing, 8)
                     }
-                    
                 }
             }
         }
+        .navigationTitle(category.rawValue)
+    }
+}
+
+private struct StationList: View {
+    let title: String
+    let stations: [MusicStationOption]
+    @Bindable var player: MusicPlaybackManager
+
+    var body: some View {
+        List {
+            ForEach(stations, id: \.self) { station in
+                StationPlayRow(station: station, player: player)
+            }
+        }
+        .navigationTitle(title)
+    }
+}
+
+private struct StationPlayRow: View {
+    let station: MusicStationOption
+    @Bindable var player: MusicPlaybackManager
+
+    var body: some View {
+        Button {
+            Task { await player.play(station: station) }
+        } label: {
+            HStack {
+                Text(station.rawValue)
+                Spacer()
+                if player.currentStation == station {
+                    Image(systemName: "checkmark")
+                }
+            }
+        }
+    }
+}
+
+private struct MyMusicList: View {
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+
+    var body: some View {
+        List {
+            NavigationLink {
+                PlaylistLibraryList(player: player, settings: settings)
+            } label: {
+                HStack {
+                    Text("Playlists")
+                    Spacer()
+                    Text("\(player.libraryPlaylists.count)")
+                }
+            }
+
+            NavigationLink {
+                AlbumLibraryList(player: player, settings: settings)
+            } label: {
+                HStack {
+                    Text("Albums")
+                    Spacer()
+                    Text("\(player.libraryAlbums.count)")
+                }
+            }
+
+            NavigationLink {
+                ArtistLibraryList(player: player, settings: settings)
+            } label: {
+                HStack {
+                    Text("Artists")
+                    Spacer()
+                    Text("\(player.libraryArtists.count)")
+                }
+            }
+        }
+        .navigationTitle("My Music")
+        .task {
+            await player.loadLibrary()
+        }
+    }
+}
+
+private struct PlaylistLibraryList: View {
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+
+    var body: some View {
+        List {
+            ForEach(player.libraryPlaylists, id: \.id) { playlist in
+                NavigationLink {
+                    PlaylistTrackList(playlist: playlist, player: player, settings: settings)
+                } label: {
+                    Text(playlist.name)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .navigationTitle("Playlists")
+    }
+}
+
+private struct PlaylistTrackList: View {
+    let playlist: Playlist
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+    @State private var songs: [Song] = []
+
+    var body: some View {
+        List {
+            Button {
+                settings.musicStationRaw = MusicStationOption.none.rawValue
+                Task { await player.playPlaylist(playlist) }
+            } label: {
+                Label("Play All (\(songs.count) tracks)", systemImage: "play.fill")
+            }
+
+            ForEach(songs, id: \.id) { song in
+                Button {
+                    settings.musicStationRaw = MusicStationOption.none.rawValue
+                    Task { await player.playSong(song) }
+                } label: {
+                    HStack {
+                        Text(song.title)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(song.artistName)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .navigationTitle(playlist.name)
+        .task {
+            let detailed = try? await playlist.with([.tracks])
+            let tracks = detailed?.tracks ?? []
+            songs = tracks.compactMap { track in
+                if case let .song(song) = track { return song }
+                return nil
+            }
+        }
+    }
+}
+
+private struct AlbumLibraryList: View {
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+
+    var body: some View {
+        List {
+            ForEach(player.libraryAlbums, id: \.id) { album in
+                Button {
+                    settings.musicStationRaw = MusicStationOption.none.rawValue
+                    Task { await player.playAlbum(album) }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(album.title)
+                            .lineLimit(1)
+                        Text(album.artistName)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Albums")
+    }
+}
+
+private struct ArtistLibraryList: View {
+    @Bindable var player: MusicPlaybackManager
+    @ObservedObject var settings: CloudSettings
+
+    var body: some View {
+        List {
+            ForEach(player.libraryArtists, id: \.id) { artist in
+                Button {
+                    settings.musicStationRaw = MusicStationOption.none.rawValue
+                    Task { await player.loadSongs(for: artist) }
+                } label: {
+                    Text(artist.name)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .navigationTitle("Artists")
     }
 }
