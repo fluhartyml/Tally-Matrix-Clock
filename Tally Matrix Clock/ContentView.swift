@@ -213,12 +213,8 @@ struct ContentView: View {
                                         .foregroundColor(textColor)
                                 }
                             }
-                            // Apple Weather attribution (required by WeatherKit)
-                            Link(destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!) {
-                                Text("\u{f8ff} Weather")
-                                    .font(.caption)
-                                    .foregroundColor(textColor.opacity(0.15))
-                            }
+                            // Roadmap 043: Apple Weather's own attribution, same as Settings, bright enough to read.
+                            WeatherAttributionLabel()
                         }
 
                         if settings.backgroundMusic && (!nowPlayingTitle.isEmpty || isFollower) {
