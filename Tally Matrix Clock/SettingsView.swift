@@ -416,10 +416,14 @@ struct SettingsView: View {
                         }
 
 
-                        VStack(alignment: .leading, spacing: 20) {
-                            SettingsFocusLabel("Multi-TV Sync")
-                                .font(.headline)
-
+                        // REM 2026 DEC 04 — Office TV b109: this whole section was ONE VStack = ONE Form row,
+                        // so it lit up white as a block, the heading and captions vanished, and the AirPlay
+                        // button could not be selected on its own (same bug as Night Mode, fixed in 107).
+                        // Each control is its own row now. His word: "i am supposed to be able to choose
+                        // airplay speakers and or gropus here" — the AirPlay row opens Apple's own picker.
+                        // His Apr 04 ruling: the leader only provides the AirPlay 2 audio.
+                        // HIG: a titled group of rows is a Section with a header — the heading is never a row.
+                        Section {
                             Button {
                                 if settings.isLeader {
                                     settings.resignLeader()
@@ -435,27 +439,34 @@ struct SettingsView: View {
                                         .font(.callout)
                                         .foregroundStyle(settings.isLeader ? Color.accentColor : .secondary)
                                 }
-                                .padding(.vertical, 8)
                             }
+                            .accessibilityValue(settings.isLeader ? "On" : "Off")
 
-                            Text(settings.isLeader ? "This TV controls settings for all TVs" : settings.leaderDeviceName.isEmpty ? "No leader set — all TVs independent" : "Following: \(settings.leaderDeviceName)")
+                            Text(settings.isLeader ? "This TV plays the music for all TVs over AirPlay" : settings.leaderDeviceName.isEmpty ? "No leader set — each TV plays on its own" : "Following: \(settings.leaderDeviceName)")
                                 .font(.body)
                                 .foregroundStyle(.secondary)
 
                             if settings.isLeader {
-                                Divider()
-
-                                Text("AirPlay Speakers")
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-
-                                Text("Select other TVs to stream audio from this leader")
-                                    .font(.body)
-                                    .foregroundStyle(.secondary)
-
-                                AirPlayPickerView()
-                                    .frame(width: 80, height: 80)
+                                HStack(spacing: 30) {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text("AirPlay Speakers")
+                                            .font(.headline)
+                                            .foregroundStyle(.primary)
+                                        Text("Choose speakers or TVs to play this TV's music. Pick more than one to play them together.")
+                                            .font(.body)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Spacer()
+                                    // Apple's AirPlay picker (AVRoutePickerView) — the system list of speakers and TVs.
+                                    AirPlayPickerView()
+                                        .frame(width: 100, height: 100)
+                                        .accessibilityLabel("AirPlay Speakers")
+                                }
+                                .focusSection()
                             }
+                        } header: {
+                            Text("Multi-TV Sync")
                         }
 
                         Text(Self.buildLabel)
@@ -484,6 +495,7 @@ struct SettingsView: View {
 struct AirPlayPickerView: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
+        picker.prioritizesVideoDevices = false   // speakers first: this picker is for the music
         return picker
     }
 
