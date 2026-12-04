@@ -20,7 +20,7 @@ struct CryoStationPicker: View {
                 StationCategoryList(category: category, player: player, settings: settings)
             } label: {
                 HStack {
-                    Text(category.rawValue)
+                    SettingsFocusLabel(category.rawValue)
                     Spacer()
                     if player.currentStation != .none && player.currentStation.category == category {
                         Image(systemName: "checkmark")
@@ -55,7 +55,7 @@ private struct StationCategoryList: View {
                         )
                     } label: {
                         HStack {
-                            Text(decade.rawValue)
+                            SettingsFocusLabel(decade.rawValue)
                             Spacer()
                             if player.currentStation.decade == decade {
                                 Image(systemName: "checkmark")
@@ -77,7 +77,7 @@ private struct StationCategoryList: View {
                         )
                     } label: {
                         HStack {
-                            Text("ASMR")
+                            SettingsFocusLabel("ASMR")
                             Spacer()
                             if MusicStationOption.asmrStations.contains(player.currentStation) {
                                 Image(systemName: "checkmark")
@@ -115,7 +115,7 @@ private struct StationPlayRow: View {
             Task { await player.play(station: station) }
         } label: {
             HStack {
-                Text(station.rawValue)
+                SettingsFocusLabel(station.rawValue)
                 Spacer()
                 if player.currentStation == station {
                     Image(systemName: "checkmark")
@@ -135,7 +135,7 @@ private struct MyMusicList: View {
                 PlaylistLibraryList(player: player, settings: settings)
             } label: {
                 HStack {
-                    Text("Playlists")
+                    SettingsFocusLabel("Playlists")
                     Spacer()
                     Text("\(player.libraryPlaylists.count)")
                 }
@@ -145,7 +145,7 @@ private struct MyMusicList: View {
                 AlbumLibraryList(player: player, settings: settings)
             } label: {
                 HStack {
-                    Text("Albums")
+                    SettingsFocusLabel("Albums")
                     Spacer()
                     Text("\(player.libraryAlbums.count)")
                 }
@@ -155,7 +155,7 @@ private struct MyMusicList: View {
                 ArtistLibraryList(player: player, settings: settings)
             } label: {
                 HStack {
-                    Text("Artists")
+                    SettingsFocusLabel("Artists")
                     Spacer()
                     Text("\(player.libraryArtists.count)")
                 }
@@ -178,7 +178,7 @@ private struct PlaylistLibraryList: View {
                 NavigationLink {
                     PlaylistTrackList(playlist: playlist, player: player, settings: settings)
                 } label: {
-                    Text(playlist.name)
+                    SettingsFocusLabel(playlist.name)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -208,7 +208,7 @@ private struct PlaylistTrackList: View {
                     Task { await player.playSong(song) }
                 } label: {
                     HStack {
-                        Text(song.title)
+                        SettingsFocusLabel(song.title)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Text(song.artistName)
@@ -241,7 +241,7 @@ private struct AlbumLibraryList: View {
                     Task { await player.playAlbum(album) }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(album.title)
+                        SettingsFocusLabel(album.title)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(album.artistName)
                             .fixedSize(horizontal: false, vertical: true)
@@ -264,7 +264,7 @@ private struct ArtistLibraryList: View {
                     settings.musicStationRaw = MusicStationOption.none.rawValue
                     Task { await player.loadSongs(for: artist) }
                 } label: {
-                    Text(artist.name)
+                    SettingsFocusLabel(artist.name)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -74,7 +74,7 @@ struct SettingsView: View {
         HStack(spacing: 20) {
             ForEach(values, id: \.self) { v in
                 Button { action(v) } label: {
-                    Text(label(v))
+                    SettingsFocusLabel(label(v))
                         .font(.callout)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
@@ -93,7 +93,7 @@ struct SettingsView: View {
             HStack {
                 Image(systemName: "chevron.left")
                 Spacer()
-                Text(NightMode.timeLabel(minutes, use24Hour: settings.use24Hour))
+                SettingsFocusLabel(NightMode.timeLabel(minutes, use24Hour: settings.use24Hour))
                     .lineLimit(1)
                 Spacer()
                 Image(systemName: "chevron.right")
@@ -134,33 +134,32 @@ struct SettingsView: View {
 
     @ViewBuilder private var nightModeSection: some View {
         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-        Toggle("Night Mode", isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled"))
+        Toggle(isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled")) { SettingsFocusLabel("Night Mode") }
             .font(.headline)
 
         if settings.nightModeEnabled {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Turns On")
+                SettingsFocusLabel("Turns On")
                     .font(.headline)
-                    .foregroundStyle(.primary)
                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                 Picker("Turns On", selection: Binding(
                     get: { nightTrigger },
                     set: { set(\.nightTriggerRaw, key: "nightTriggerRaw", $0.rawValue) }
                 )) {
                     ForEach(NightTrigger.allCases, id: \.self) { trigger in
-                        Text(trigger.rawValue).tag(trigger)
+                        SettingsFocusLabel(trigger.rawValue).tag(trigger)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 if nightTrigger == .schedule {
-                    Text("Starts")
+                    SettingsFocusLabel("Starts")
                         .font(.headline)
                         .foregroundStyle(.primary)
                     timeStepper(settings.nightStartMinutes, name: "Starts") {
                         set(\.nightStartMinutes, key: "nightStartMinutes", $0)
                     }
-                    Text("Ends")
+                    SettingsFocusLabel("Ends")
                         .font(.headline)
                         .foregroundStyle(.primary)
                     timeStepper(settings.nightEndMinutes, name: "Ends") {
@@ -178,21 +177,20 @@ struct SettingsView: View {
                     set: { set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", $0.rawValue) }
                 )) {
                     ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                        Text(opt.rawValue).tag(opt)
+                        SettingsFocusLabel(opt.rawValue).tag(opt)
                     }
                 }
                 .pickerStyle(.inline)
 
-                Text("Night Brightness")
+                SettingsFocusLabel("Night Brightness")
                     .font(.headline)
-                    .foregroundStyle(.primary)
                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                 Picker("Night Brightness", selection: Binding(
                     get: { settings.nightBrightness },
                     set: { set(\.nightBrightness, key: "nightBrightness", $0) }
                 )) {
                     ForEach(NightMode.brightnessChoices, id: \.self) { value in
-                        Text("\(value)%").tag(value)
+                        SettingsFocusLabel("\(value)%").tag(value)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -213,30 +211,29 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Show Base-10 Time", isOn: followerBinding(for: \.showBase10, key: "showBase10"))
+                        Toggle(isOn: followerBinding(for: \.showBase10, key: "showBase10")) { SettingsFocusLabel("Show Base-10 Time") }
                             .font(.headline)
-
+                
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("24-Hour Clock", isOn: followerBinding(for: \.use24Hour, key: "use24Hour"))
+                        Toggle(isOn: followerBinding(for: \.use24Hour, key: "use24Hour")) { SettingsFocusLabel("24-Hour Clock") }
                             .font(.headline)
-
+                
                         // REM 11-24 — his wording: "say time with center button long press". Per TV, not synced.
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Say Time with Center Button Long Press", isOn: $sayTimeOnLongPress)
+                        Toggle(isOn: $sayTimeOnLongPress) { SettingsFocusLabel("Say Time with Center Button Long Press") }
                             .font(.headline)
-
+                
                         // REM 11-24 — his "announce on the quarter, half or hour". Per TV, not synced.
                         VStack(alignment: .leading, spacing: 15) {
-                            Text("Say Time Automatically")
+                            SettingsFocusLabel("Say Time Automatically")
                                 .font(.headline)
-                                .foregroundStyle(.primary)
                             // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                             Picker("Say Time Automatically", selection: Binding(
                                 get: { SayTimeEvery(rawValue: sayTimeEveryRaw) ?? .off },
                                 set: { sayTimeEveryRaw = $0.rawValue }
                             )) {
                                 ForEach(SayTimeEvery.allCases, id: \.self) { choice in
-                                    Text(choice.label).tag(choice)
+                                    SettingsFocusLabel(choice.label).tag(choice)
                                 }
                             }
                             .pickerStyle(.segmented)
@@ -246,36 +243,35 @@ struct SettingsView: View {
                         // REM 11-24 — his "if the music is playing should be a toggle". Off = the automatic
                         // announcement stays quiet while music plays. Per TV.
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Say Time While Music Plays", isOn: $sayTimeWithMusic)
+                        Toggle(isOn: $sayTimeWithMusic) { SettingsFocusLabel("Say Time While Music Plays") }
                             .font(.headline)
-
+                
                         // REM 11-24 — his "whisper during sleep mode toggle": quieter while Night Mode shows. Per TV.
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Whisper During Night Mode", isOn: $whisperDuringNight)
+                        Toggle(isOn: $whisperDuringNight) { SettingsFocusLabel("Whisper During Night Mode") }
                             .font(.headline)
-
+                
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Show Date", isOn: followerBinding(for: \.showDate, key: "showDate"))
+                        Toggle(isOn: followerBinding(for: \.showDate, key: "showDate")) { SettingsFocusLabel("Show Date") }
                             .font(.headline)
-
+                
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Show Weather", isOn: followerBinding(for: \.showWeather, key: "showWeather"))
+                        Toggle(isOn: followerBinding(for: \.showWeather, key: "showWeather")) { SettingsFocusLabel("Show Weather") }
                             .font(.headline)
-
+                
                         if settings.showWeather {
                             WeatherAttributionLabel()
                                 .padding(.vertical, 4)
                         }
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Glyph Rain", isOn: followerBinding(for: \.showGlyphRain, key: "showGlyphRain"))
+                        Toggle(isOn: followerBinding(for: \.showGlyphRain, key: "showGlyphRain")) { SettingsFocusLabel("Glyph Rain") }
                             .font(.headline)
-
+                
                         if settings.showGlyphRain {
                             VStack(alignment: .leading, spacing: 20) {
-                                Text("Rain Size")
+                                SettingsFocusLabel("Rain Size")
                                     .font(.headline)
-                                    .foregroundStyle(.primary)
 
                                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                                 Picker("Rain Size", selection: Binding(
@@ -283,7 +279,7 @@ struct SettingsView: View {
                                     set: { set(\.glyphRainSizeRaw, key: "glyphRainSizeRaw", $0.rawValue) }
                                 )) {
                                     ForEach(GlyphRainSize.allCases, id: \.self) { size in
-                                        Text(size.rawValue).tag(size)
+                                        SettingsFocusLabel(size.rawValue).tag(size)
                                     }
                                 }
                                 .pickerStyle(.segmented)
@@ -293,9 +289,9 @@ struct SettingsView: View {
                         Divider()
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                        Toggle("Background Music", isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic"))
+                        Toggle(isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic")) { SettingsFocusLabel("Background Music") }
                             .font(.headline)
-
+                
                         // Roadmap 046: music trouble shows here in plain words, not on the clock face.
                         if !playerManager.errorMessage.isEmpty {
                             Text(playerManager.errorMessage)
@@ -306,9 +302,8 @@ struct SettingsView: View {
                         if settings.backgroundMusic {
                             // Shuffle / Repeat
                             VStack(alignment: .leading, spacing: 20) {
-                                Text("Playback")
+                                SettingsFocusLabel("Playback")
                                     .font(.headline)
-                                    .foregroundStyle(.primary)
 
                                 HStack(spacing: 20) {
                                     Button {
@@ -317,7 +312,7 @@ struct SettingsView: View {
                                         HStack {
                                             Image(systemName: "shuffle")
                                                 .font(.body)
-                                            Text("Shuffle")
+                                            SettingsFocusLabel("Shuffle")
                                                 .font(.callout)
                                             if playerManager.isShuffleEnabled {
                                                 Image(systemName: "checkmark")
@@ -334,7 +329,7 @@ struct SettingsView: View {
                                         HStack {
                                             Image(systemName: playerManager.repeatMode == .one ? "repeat.1" : "repeat")
                                                 .font(.body)
-                                            Text(playerManager.repeatMode.displayName)
+                                            SettingsFocusLabel(playerManager.repeatMode.displayName)
                                                 .font(.callout)
                                         }
                                         .frame(maxWidth: .infinity)
@@ -345,9 +340,8 @@ struct SettingsView: View {
 
                             // Sleep / Session Timer
                             VStack(alignment: .leading, spacing: 20) {
-                                Text("Timer")
+                                SettingsFocusLabel("Timer")
                                     .font(.headline)
-                                    .foregroundStyle(.primary)
 
                                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                                 Picker("Timer", selection: Binding(
@@ -355,16 +349,16 @@ struct SettingsView: View {
                                     set: { set(\.sleepTimerMinutes, key: "sleepTimerMinutes", $0.rawValue) }
                                 )) {
                                     ForEach(SleepTimerOption.allCases, id: \.self) { option in
-                                        Text(option.displayName).tag(option)
+                                        SettingsFocusLabel(option.displayName).tag(option)
                                     }
                                 }
                                 .pickerStyle(.segmented)
                             }
 
                             // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
-                            Toggle("Play in Background", isOn: followerBinding(for: \.playInBackground, key: "playInBackground"))
+                            Toggle(isOn: followerBinding(for: \.playInBackground, key: "playInBackground")) { SettingsFocusLabel("Play in Background") }
                                 .font(.headline)
-
+                    
                             // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
                             Picker("Music", selection: Binding<Bool?>(
                                 get: { musicStation == .none ? true : nil },
@@ -377,7 +371,7 @@ struct SettingsView: View {
                                     }
                                 }
                             )) {
-                                Text("Off").tag(Optional(true))
+                                SettingsFocusLabel("Off").tag(Optional(true))
                             }
                             .pickerStyle(.inline)
 
@@ -397,7 +391,7 @@ struct SettingsView: View {
                             set: { set(\.colorSchemeRaw, key: "colorSchemeRaw", $0.rawValue) }
                         )) {
                             ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                                Text(opt.rawValue).tag(opt)
+                                SettingsFocusLabel(opt.rawValue).tag(opt)
                             }
                         }
                         .pickerStyle(.inline)
@@ -410,16 +404,15 @@ struct SettingsView: View {
                         Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
-                            Text("Pattern Change Interval")
+                            SettingsFocusLabel("Pattern Change Interval")
                                 .font(.headline)
-                                .foregroundStyle(.primary)
 
                             // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
                             Picker("Pattern Change Interval", selection: followerDoubleBinding(for: \.patternInterval, key: "patternInterval")) {
-                                Text("5s").tag(5.0)
-                                Text("15s").tag(15.0)
-                                Text("30s").tag(30.0)
-                                Text("60s").tag(60.0)
+                                SettingsFocusLabel("5s").tag(5.0)
+                                SettingsFocusLabel("15s").tag(15.0)
+                                SettingsFocusLabel("30s").tag(30.0)
+                                SettingsFocusLabel("60s").tag(60.0)
                             }
                             .pickerStyle(.segmented)
                         }
@@ -427,9 +420,8 @@ struct SettingsView: View {
                         Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
-                            Text("Multi-TV Sync")
+                            SettingsFocusLabel("Multi-TV Sync")
                                 .font(.headline)
-                                .foregroundStyle(.primary)
 
                             Button {
                                 if settings.isLeader {
@@ -439,7 +431,7 @@ struct SettingsView: View {
                                 }
                             } label: {
                                 HStack {
-                                    Text("Set as Leader")
+                                    SettingsFocusLabel("Set as Leader")
                                         .font(.headline)
                                     Spacer()
                                     Text(settings.isLeader ? "On" : "Off")
@@ -468,6 +460,11 @@ struct SettingsView: View {
                                     .frame(width: 80, height: 80)
                             }
                         }
+
+                        Text(Self.buildLabel)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 80)
             .padding(.bottom, 30)
@@ -476,6 +473,13 @@ struct SettingsView: View {
         .preferredColorScheme(.dark)
         .tint(settingsAccent)
     }
+    private static var buildLabel: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        return "Version \(version) (\(build))"
+    }
+
+
 }
 
 struct AirPlayPickerView: UIViewRepresentable {
@@ -496,7 +500,7 @@ struct IntervalButton: View {
         Button {
             currentInterval = interval
         } label: {
-            Text("\(Int(interval))s")
+            SettingsFocusLabel("\(Int(interval))s")
                 .font(.callout)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
@@ -539,5 +543,21 @@ struct WeatherAttributionLabel: View {
                 attribution = try await WeatherService.shared.attribution
             } catch {}
         }
+    }
+}
+
+/// The focused Settings row turns white, and a white name disappears on it.
+/// While that element is focused, its name uses the same grey as On.
+struct SettingsFocusLabel: View {
+    let title: String
+    @Environment(\.isFocused) private var isFocused
+
+    init(_ title: String) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(title)
+            .foregroundStyle(isFocused ? Color.secondary : Color.primary)
     }
 }
