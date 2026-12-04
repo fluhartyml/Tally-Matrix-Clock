@@ -139,6 +139,23 @@ private struct StationPlayRow: View {
     }
 }
 
+// REM 2026 DEC 04 — his word: "if i initiate a new station from a follower or a my music playlist it should
+// be sent to the leader". Every My Music play button goes through here: a follower sends the pick to the
+// leader (which plays it; AirPlay 2 carries it back), and never starts Apple Music itself.
+@MainActor
+private func playMyMusic(settings: CloudSettings, kind: CloudSettings.MyMusicKind, id: MusicItemID,
+                         title: String, playHere: @escaping () async -> Void) {
+    let isFollower = !settings.leaderDeviceName.isEmpty && !settings.isLeader
+    if isFollower {
+        if let request = CloudSettings.encodeMyMusicRequest(kind: kind, id: id.rawValue, title: title) {
+            settings.requestedStation = request
+        }
+    } else {
+        settings.musicStationRaw = MusicStationOption.none.rawValue
+        Task { await playHere() }
+    }
+}
+
 private struct MyMusicList: View {
     @Bindable var player: MusicPlaybackManager
     var settings: CloudSettings
@@ -210,16 +227,18 @@ private struct PlaylistTrackList: View {
     var body: some View {
         List {
             Button {
-                settings.musicStationRaw = MusicStationOption.none.rawValue
-                Task { await player.playPlaylist(playlist) }
+                playMyMusic(settings: settings, kind: .playlist, id: playlist.id, title: playlist.name) {
+                    await player.playPlaylist(playlist)
+                }
             } label: {
                 Label("Play All (\(songs.count) tracks)", systemImage: "play.fill")
             }
 
             ForEach(songs, id: \.id) { song in
                 Button {
-                    settings.musicStationRaw = MusicStationOption.none.rawValue
-                    Task { await player.playSong(song) }
+                    playMyMusic(settings: settings, kind: .song, id: song.id, title: song.title) {
+                        await player.playSong(song)
+                    }
                 } label: {
                     HStack {
                         SettingsFocusLabel(song.title)
@@ -251,8 +270,9 @@ private struct AlbumLibraryList: View {
         List {
             ForEach(player.libraryAlbums, id: \.id) { album in
                 Button {
-                    settings.musicStationRaw = MusicStationOption.none.rawValue
-                    Task { await player.playAlbum(album) }
+                    playMyMusic(settings: settings, kind: .album, id: album.id, title: album.title) {
+                        await player.playAlbum(album)
+                    }
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         SettingsFocusLabel(album.title)

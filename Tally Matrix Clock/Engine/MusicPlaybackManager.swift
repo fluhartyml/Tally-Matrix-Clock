@@ -462,6 +462,53 @@ public class MusicPlaybackManager {
         }
     }
 
+    // REM 2026 DEC 04: the LEADER plays a My Music pick a follower sent (see CloudSettings
+    // encodeMyMusicRequest). Both TVs share one Apple Music library, so the id is looked up first;
+    // the title is the fallback in case the library id differs on this TV.
+    public func playLibraryItem(kind: String, id: String, title: String) async {
+        let authorized = await requestAuthorization()
+        guard authorized else { return }
+        do {
+            switch kind {
+            case "playlist":
+                var byID = MusicLibraryRequest<Playlist>()
+                byID.filter(matching: \.id, equalTo: MusicItemID(id))
+                var found = try await byID.response().items.first
+                if found == nil, !title.isEmpty {
+                    var byName = MusicLibraryRequest<Playlist>()
+                    byName.filter(matching: \.name, equalTo: title)
+                    found = try await byName.response().items.first
+                }
+                if let playlist = found { await playPlaylist(playlist); return }
+            case "album":
+                var byID = MusicLibraryRequest<Album>()
+                byID.filter(matching: \.id, equalTo: MusicItemID(id))
+                var found = try await byID.response().items.first
+                if found == nil, !title.isEmpty {
+                    var byName = MusicLibraryRequest<Album>()
+                    byName.filter(matching: \.title, equalTo: title)
+                    found = try await byName.response().items.first
+                }
+                if let album = found { await playAlbum(album); return }
+            case "song":
+                var byID = MusicLibraryRequest<Song>()
+                byID.filter(matching: \.id, equalTo: MusicItemID(id))
+                var found = try await byID.response().items.first
+                if found == nil, !title.isEmpty {
+                    var byName = MusicLibraryRequest<Song>()
+                    byName.filter(matching: \.title, equalTo: title)
+                    found = try await byName.response().items.first
+                }
+                if let song = found { await playSong(song); return }
+            default:
+                break
+            }
+            await MainActor.run { errorMessage = "Couldn't find \"\(title)\" in your library on this TV." }
+        } catch {
+            await MainActor.run { errorMessage = "Unable to play. Check your connection." }
+        }
+    }
+
     // REM (roadmap 013, 2026 NOV 23): the sleep timer lives in ONE place — ContentView
     // (startSleepTimer / checkSleepTimer), driven by CloudSettings.sleepTimerMinutes so it
     // syncs across Apple TVs. The player's own copy was only reached by the never-shown

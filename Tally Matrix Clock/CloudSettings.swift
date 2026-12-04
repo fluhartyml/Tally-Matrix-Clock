@@ -154,6 +154,38 @@ class CloudSettings {
         return (key, dict["value"])
     }
 
+    // MARK: - My Music requests (pure, tested)
+
+    // REM 2026 DEC 04 — his word: "if i initiate a new station from a follower or a my music playlist it
+    // should be sent to the leader to serve the audio to the followers, the folllowers are not actually
+    // playing the audio they are airplay receivers recasting the audio from the leader" and "my music is
+    // never local media it is also alwats streamed like apple radio stations".
+    // A follower's My Music pick rides the EXISTING requestedStation field with this prefix, so no new
+    // CloudKit field is needed (a new field would need a production schema deploy before TestFlight).
+    // An older leader reads it as an unknown station and simply does not play it — nothing breaks.
+    static let myMusicRequestPrefix = "mymusic:"
+
+    enum MyMusicKind: String { case playlist, album, song }
+
+    /// Encodes a follower's My Music pick. The timestamp makes a repeat of the same pick still register.
+    static func encodeMyMusicRequest(kind: MyMusicKind, id: String, title: String,
+                                     timestamp: TimeInterval = Date().timeIntervalSince1970) -> String? {
+        let dict: [String: Any] = ["kind": kind.rawValue, "id": id, "title": title, "ts": timestamp]
+        guard let data = try? JSONSerialization.data(withJSONObject: dict),
+              let json = String(data: data, encoding: .utf8) else { return nil }
+        return myMusicRequestPrefix + json
+    }
+
+    /// Decodes a My Music pick; nil when the string is a plain station or malformed.
+    static func decodeMyMusicRequest(_ raw: String) -> (kind: MyMusicKind, id: String, title: String)? {
+        guard raw.hasPrefix(myMusicRequestPrefix),
+              let data = raw.dropFirst(myMusicRequestPrefix.count).data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let kindRaw = dict["kind"] as? String, let kind = MyMusicKind(rawValue: kindRaw),
+              let id = dict["id"] as? String else { return nil }
+        return (kind, id, dict["title"] as? String ?? "")
+    }
+
     /// Older builds' followers sent settings this way; kept so a leader still applies them (see top REM).
     func requestSettingChange(key: String, value: Any) {
         if let json = Self.encodeSettingRequest(key: key, value: value) {

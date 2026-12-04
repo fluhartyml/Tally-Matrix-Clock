@@ -396,9 +396,16 @@ struct ContentView: View {
         .onChange(of: settings.requestedStation) { _, station in
             // Leader handles station change requests from followers
             if !station.isEmpty && settings.isLeader {
-                settings.musicStationRaw = station
                 settings.requestedStation = ""
-                startBackgroundMusic()
+                // REM 2026 DEC 04: a follower's My Music pick arrives on this same channel (prefix
+                // "mymusic:"); the leader plays it and AirPlay 2 carries it to the followers.
+                if let pick = CloudSettings.decodeMyMusicRequest(station) {
+                    settings.musicStationRaw = MusicStationOption.none.rawValue
+                    Task { await playerManager.playLibraryItem(kind: pick.kind.rawValue, id: pick.id, title: pick.title) }
+                } else {
+                    settings.musicStationRaw = station
+                    startBackgroundMusic()
+                }
             }
         }
         .onChange(of: settings.requestedSettings) { _, json in

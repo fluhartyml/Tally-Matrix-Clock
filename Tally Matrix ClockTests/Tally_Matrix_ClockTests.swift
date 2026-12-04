@@ -175,6 +175,23 @@ struct RemoteCommands {
         #expect(CloudSettings.decodeSettingRequest("{\"value\":true}") == nil)
     }
 
+    // REM 2026 DEC 04: a follower's My Music pick goes to the leader on the requestedStation channel.
+    @Test("A follower's My Music pick reaches the leader intact")
+    func myMusicRoundTrip() {
+        let raw = CloudSettings.encodeMyMusicRequest(kind: .playlist, id: "p.abc123", title: "Sunday Mix", timestamp: 1000)
+        let pick = raw.flatMap(CloudSettings.decodeMyMusicRequest)
+        #expect(pick?.kind == .playlist)
+        #expect(pick?.id == "p.abc123")
+        #expect(pick?.title == "Sunday Mix")
+    }
+
+    @Test("A plain station name is never mistaken for a My Music pick")
+    func stationIsNotMyMusic() {
+        #expect(CloudSettings.decodeMyMusicRequest("Chill") == nil)
+        #expect(CloudSettings.decodeMyMusicRequest("") == nil)
+        #expect(CloudSettings.decodeMyMusicRequest("mymusic:not json") == nil)
+    }
+
     @Test("Tests never talk to CloudKit")
     func cloudKitIsOffUnderTests() {
         #expect(CloudSettings.isRunningTests)
