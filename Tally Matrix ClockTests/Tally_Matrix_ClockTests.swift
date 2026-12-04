@@ -192,6 +192,15 @@ struct RemoteCommands {
         #expect(CloudSettings.decodeMyMusicRequest("mymusic:not json") == nil)
     }
 
+    // REM 2026 DEC 04: the follower's "via AirPlay" line follows the leader's check-in.
+    @Test("The leader's check-in says playing or not, and an older leader reads as not playing")
+    func checkInPlaying() {
+        #expect(CloudSettings.checkInSaysPlaying(CloudSettings.encodeCheckInName("Office", playing: true)))
+        #expect(!CloudSettings.checkInSaysPlaying(CloudSettings.encodeCheckInName("Office", playing: false)))
+        #expect(!CloudSettings.checkInSaysPlaying("Office"))
+        #expect(!CloudSettings.checkInSaysPlaying(nil))
+    }
+
     @Test("Tests never talk to CloudKit")
     func cloudKitIsOffUnderTests() {
         #expect(CloudSettings.isRunningTests)

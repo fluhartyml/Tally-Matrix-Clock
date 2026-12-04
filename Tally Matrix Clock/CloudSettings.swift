@@ -115,6 +115,21 @@ class CloudSettings {
     // The badge waits for it, so it never shows a role it has not confirmed.
     var roleConfirmed: Bool = false
     var leaderLastSeen: Date = .distantPast
+
+    // REM 2026 DEC 04 — his "yes fix the airplay label": a follower said "Chill via AirPlay" while the
+    // leader played nothing. The leader now says in its check-in whether music is playing, and a
+    // follower shows the AirPlay line only when it is. It rides the check-in record's leaderDeviceName
+    // field (written, never read before this), so no new CloudKit field or schema deploy is needed.
+    /// Leader only: whether Apple Music is playing on this TV. A change is sent at once, not at the next tick.
+    var musicPlayingHere = false {
+        didSet { if musicPlayingHere != oldValue, isLeader { writeCheckIn() } }
+    }
+    /// Follower only: what the leader's last check-in said. Unknown (older leader) reads as not playing.
+    var leaderIsPlaying = false
+
+    static let checkInPlayingSuffix = "\u{1F}playing"
+    static func encodeCheckInName(_ name: String, playing: Bool) -> String { playing ? name + checkInPlayingSuffix : name }
+    static func checkInSaysPlaying(_ value: String?) -> Bool { value?.hasSuffix(checkInPlayingSuffix) ?? false }
     private let leaderTimeout: TimeInterval = 120 // 2 minutes
     private let heartbeatInterval: TimeInterval = 30
     private let followerCheckInterval: TimeInterval = 60
@@ -642,7 +657,7 @@ class CloudSettings {
     private func writeCheckIn() {
         guard cloudAvailable, isLeader, Date() >= backoffUntil else { return }
         let record = CKRecord(recordType: "CheckIn", recordID: checkInRecordID)
-        record["leaderDeviceName"] = deviceName as CKRecordValue
+        record["leaderDeviceName"] = Self.encodeCheckInName(deviceName, playing: musicPlayingHere) as CKRecordValue
         record["leaderLastSeen"] = Date() as CKRecordValue
         let op = CKModifyRecordsOperation(recordsToSave: [record], recordIDsToDelete: nil)
         op.savePolicy = .allKeys   // only the leader writes this record
@@ -672,6 +687,7 @@ class CloudSettings {
                 }
                 let seen = record?["leaderLastSeen"] as? Date ?? .distantPast
                 self.leaderLastSeen = seen
+                self.leaderIsPlaying = Self.checkInSaysPlaying(record?["leaderDeviceName"] as? String)
                 let elapsed = Date().timeIntervalSince(seen)
                 if elapsed > self.leaderTimeout, !self.isLeader, !self.leaderDeviceName.isEmpty {
                     self.cloudLogger.info("CloudKit: no check-in from the leader for \(Int(min(elapsed, 99999)))s — taking over")

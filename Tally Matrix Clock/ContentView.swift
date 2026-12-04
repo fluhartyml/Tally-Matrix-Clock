@@ -217,7 +217,7 @@ struct ContentView: View {
                             WeatherAttributionLabel(showsLegalPageURL: false)
                         }
 
-                        if settings.backgroundMusic && (!nowPlayingTitle.isEmpty || isFollower) {
+                        if settings.backgroundMusic && (isFollower ? settings.leaderIsPlaying : !nowPlayingTitle.isEmpty) {   // REM 12-04: follower line only while the leader plays
                             HStack(spacing: 8) {
                                 Image(systemName: isFollower ? "airplayaudio" : "music.note")
                                     .font(.body)
@@ -520,6 +520,11 @@ struct ContentView: View {
 
             // Refresh weather periodically
             fetchWeather()
+
+            // REM 12-04: the leader reports playing / not playing in its check-in (follower AirPlay label).
+            if settings.isLeader {
+                settings.musicPlayingHere = ApplicationMusicPlayer.shared.state.playbackStatus == .playing
+            }
 
             // Follower mute enforcement — stop music if this device is a follower
             if isFollower && ApplicationMusicPlayer.shared.state.playbackStatus == .playing {
