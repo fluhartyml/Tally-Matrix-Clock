@@ -423,6 +423,19 @@ class CloudSettings {
                 if let record {
                     self.cachedRecord = record
                     self.applyCloudRecord(record, skipping: self.pending)
+                    // REM 2026 DEC 04 — his bug: "office is turned off but i opened livingroom and it showed
+                    // follower even though livingroom was the only one on" (it took 2 minutes to become leader).
+                    // The first check-in read waited for the 60 s timer. Now a follower reads it at once, before
+                    // its role is confirmed, so a leader that is already gone is replaced right away and the
+                    // badge's first word is the right one. A leader that is still checking in keeps its role.
+                    if !self.roleConfirmed, !self.isLeader, !self.leaderDeviceName.isEmpty {
+                        self.readCheckIn { [weak self] in
+                            self?.roleConfirmed = true
+                            self?.cloudReady = true
+                            completion?(true)
+                        }
+                        return
+                    }
                     self.roleConfirmed = true
                     self.cloudReady = true
                     completion?(true)
@@ -676,11 +689,13 @@ class CloudSettings {
         database.add(op)
     }
 
-    private func readCheckIn() {
-        guard cloudAvailable, !isLeader, !leaderDeviceName.isEmpty, Date() >= backoffUntil else { return }
+    /// `done` runs once the check-in has been read and acted on (or could not be read).
+    private func readCheckIn(done: (() -> Void)? = nil) {
+        guard cloudAvailable, !isLeader, !leaderDeviceName.isEmpty, Date() >= backoffUntil else { done?(); return }
         database.fetch(withRecordID: checkInRecordID) { [weak self] record, error in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self else { done?(); return }
+                defer { done?() }
                 if record == nil, let code = (error as? CKError)?.code, code != .unknownItem {
                     if let error { self.handle(error, retry: nil) }
                     return   // couldn't read it: never take over on a failed read
