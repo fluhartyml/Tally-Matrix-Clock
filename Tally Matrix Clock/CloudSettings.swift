@@ -109,6 +109,11 @@ class CloudSettings {
     // Leader/Follower
     var leaderDeviceName: String { didSet { syncToCloud("leaderDeviceName") } }
     var isLeader: Bool = false
+    // REM (his "yes fix the badge", 2026 DEC 04): isLeader starts false at every launch (iCloud is
+    // the authority), so a leader showed "Follower" until iCloud answered. roleConfirmed turns true
+    // only once THIS launch has read the household record (or the user set/resigned the role).
+    // The badge waits for it, so it never shows a role it has not confirmed.
+    var roleConfirmed: Bool = false
     var leaderLastSeen: Date = .distantPast
     private let leaderTimeout: TimeInterval = 120 // 2 minutes
     private let heartbeatInterval: TimeInterval = 30
@@ -371,6 +376,7 @@ class CloudSettings {
                 if let record {
                     self.cachedRecord = record
                     self.applyCloudRecord(record, skipping: self.pending)
+                    self.roleConfirmed = true
                     self.cloudReady = true
                     completion?(true)
                     return
@@ -381,6 +387,7 @@ class CloudSettings {
                     self.seeding = true
                     self.pending.formUnion(Self.settingKeys)
                     self.savePending()
+                    self.roleConfirmed = true
                     self.cloudReady = true
                     completion?(true)
                 } else if code == .zoneNotFound || code == .userDeletedZone {
@@ -674,12 +681,14 @@ class CloudSettings {
 
     func setAsLeader() {
         isLeader = true
+        roleConfirmed = true
         leaderDeviceName = deviceName  // didSet → syncToCloud, isLeader is already true so it is written
         writeCheckIn()
     }
 
     func resignLeader() {
         isLeader = false
+        roleConfirmed = true
         leaderDeviceName = ""  // didSet → syncToCloud writes the empty leader
     }
 }

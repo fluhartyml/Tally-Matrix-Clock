@@ -276,7 +276,8 @@ struct ContentView: View {
             // display?" (it was taken off on DEC 03, roadmap 046). Bottom right, as before, drifting with
             // the burn-in guard (023). Shown only when a leader is set: a TV running on its own shows none
             // (the old badge said "Follower" even then).
-            if !settings.leaderDeviceName.isEmpty {
+            // REM (his "yes fix the badge", DEC 04): hidden until iCloud confirms this TV's role.
+            if settings.roleConfirmed, !settings.leaderDeviceName.isEmpty {
                 VStack {
                     Spacer()
                     HStack {
