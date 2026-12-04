@@ -85,22 +85,25 @@ struct SettingsView: View {
     }
 
     /// REM: any time of day (his 11-24 "doesnt allow you to put your own time in"). Left/Right on the
-    /// remote steps 15 minutes; a click jumps forward a whole hour (his 11-24 "yes do the hour click").
+    /// remote steps the time; a click jumps forward a whole hour (his 11-24 "yes do the hour click").
     /// One focusable row, so Left/Right never move focus away. VoiceOver gets the 15-minute steps
     /// as an adjustable control.
+    /// REM 2026 DEC 04 — his word: "fix the night mode section in acordance with AHIG". The row's
+    /// name sits on the left and its value on the right, like every other Settings row (HIG: a list
+    /// row shows its title and its current value), so the row says what it sets while focused.
     private func timeStepper(_ minutes: Int, name: String, action: @escaping (Int) -> Void) -> some View {
         Button { action(NightMode.stepped(minutes, by: 60 / NightMode.timeStep)) } label: {
             HStack {
-                Image(systemName: "chevron.left")
+                SettingsFocusLabel(name)
+                    .font(.headline)
                 Spacer()
+                Image(systemName: "chevron.left")
                 SettingsFocusLabel(NightMode.timeLabel(minutes, use24Hour: settings.use24Hour))
                     .lineLimit(1)
-                Spacer()
+                    .monospacedDigit()
                 Image(systemName: "chevron.right")
             }
             .font(.callout)
-            .padding(.vertical, 20)
-            .padding(.horizontal, 24)
         }
         // REM 2026 NOV 24 — his word: "when i press right it was supposed to jump by hour and
         // predd left it was supposed to reverse in 15 minute intervals". Right = +1 hour,
@@ -132,12 +135,18 @@ struct SettingsView: View {
         return sun.isFrom(Date()) ? times : "\(times) (last saved)"
     }
 
+    // REM 2026 DEC 04 — his word: "fix the night mode section in acordance with AHIG". Before this,
+    // everything under Night Mode sat in ONE VStack, so the Form made it ONE row: tvOS lit the whole
+    // block white, no single control showed focus, and the Night Color list lost its checkmarks
+    // (seen on the Office TV, build 105). Now every control is its own Form row, the same pattern
+    // as Glyph Rain / Rain Size and Color Scheme, which work. Never wrap these rows in a VStack again.
     @ViewBuilder private var nightModeSection: some View {
         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
         Toggle(isOn: followerBinding(for: \.nightModeEnabled, key: "nightModeEnabled")) { SettingsFocusLabel("Night Mode") }
             .font(.headline)
 
         if settings.nightModeEnabled {
+            // Its own row: a title over Apple's segmented Picker, like Rain Size.
             VStack(alignment: .leading, spacing: 20) {
                 SettingsFocusLabel("Turns On")
                     .font(.headline)
@@ -151,44 +160,42 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+            }
+            .focusSection()
 
-                if nightTrigger == .schedule {
-                    SettingsFocusLabel("Starts")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    timeStepper(settings.nightStartMinutes, name: "Starts") {
-                        set(\.nightStartMinutes, key: "nightStartMinutes", $0)
-                    }
-                    SettingsFocusLabel("Ends")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    timeStepper(settings.nightEndMinutes, name: "Ends") {
-                        set(\.nightEndMinutes, key: "nightEndMinutes", $0)
-                    }
-                } else {
-                    Text(sunCaption)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
+            if nightTrigger == .schedule {
+                timeStepper(settings.nightStartMinutes, name: "Starts") {
+                    set(\.nightStartMinutes, key: "nightStartMinutes", $0)
                 }
+                timeStepper(settings.nightEndMinutes, name: "Ends") {
+                    set(\.nightEndMinutes, key: "nightEndMinutes", $0)
+                }
+            } else {
+                Text(sunCaption)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
 
-                // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
-                Picker("Night Color", selection: Binding(
-                    get: { ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson },
-                    set: { set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", $0.rawValue) }
-                )) {
-                    ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                        HStack {
-                            SettingsFocusLabel(opt.rawValue)
-                            Spacer()
-                            if (ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson) == opt {
-                                SettingsFocusCheckmark()
-                            }
+            // Roadmap 036: Apple's Picker in a Form row draws the checkmark — top level, like Color Scheme.
+            Picker("Night Color", selection: Binding(
+                get: { ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson },
+                set: { set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", $0.rawValue) }
+            )) {
+                ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
+                    HStack {
+                        SettingsFocusLabel(opt.rawValue)
+                        Spacer()
+                        if (ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson) == opt {
+                            SettingsFocusCheckmark()
                         }
-                        .tag(opt)
                     }
+                    .tag(opt)
                 }
-                .pickerStyle(.inline)
+            }
+            .pickerStyle(.inline)
 
+            // Its own row: a title over Apple's segmented Picker, like Rain Size.
+            VStack(alignment: .leading, spacing: 20) {
                 SettingsFocusLabel("Night Brightness")
                     .font(.headline)
                 // Roadmap 035: Apple's Picker, segmented so the choices stay side by side.
@@ -202,6 +209,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            .focusSection()
         }
     }
 

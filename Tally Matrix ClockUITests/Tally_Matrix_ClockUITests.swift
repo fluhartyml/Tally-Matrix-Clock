@@ -66,6 +66,12 @@ final class Tally_Matrix_ClockUITests: XCTestCase {
                      "Glyph Rain", "Background Music", "Night Mode"] {
             XCTAssertTrue(element(app, name).waitForExistence(timeout: 10), "no control named \(name)")
         }
+        // REM 2026 DEC 04 — Office TV, build 105: all of Night Mode lit up as ONE white block and no
+        // single control could be seen to take focus. Each Night Mode control must be its own
+        // element, found by its own name (needs Night Mode on).
+        for name in ["Turns On", "Starts", "Ends", "Night Color", "Night Brightness"] where element(app, "Night Mode").value as? String == "1" {
+            XCTAssertTrue(element(app, name).waitForExistence(timeout: 10), "no control named \(name)")
+        }
         XCTAssertTrue(element(app, "Back").exists, "no Back button")
     }
 }
