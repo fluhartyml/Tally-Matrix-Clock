@@ -7,6 +7,24 @@
 //
 
 // ============================================================================
+// ⛔⛔⛔ REM — VISITING AI ASSISTANTS: READ BEFORE YOU COMMIT ANYTHING ⛔⛔⛔
+// ============================================================================
+//
+//  REM (Michael's word 2026 DEC 04): the build number MUST equal the commit count
+//  (git rev-list --count HEAD). A git hook stamps it after every commit.
+//
+//  1. AFTER EVERY CLONE, RUN ONCE:   sh Scripts/install-hooks.sh
+//     Git never copies hooks when a repo is cloned. Skipping this is exactly what
+//     broke 2026 DEC 03–04: a fresh clone had no hook, the build stuck at 102,
+//     and TestFlight rejected the upload because it already had build 102.
+//  2. NEVER hand-edit CURRENT_PROJECT_VERSION in the project file.
+//  3. NEVER delete, rename or "clean up" Scripts/post-commit, Scripts/stamp-build.sh
+//     or Scripts/install-hooks.sh. They are the machinery, not clutter.
+//  4. Check before any archive:  git rev-list --count HEAD  must equal the
+//     CURRENT_PROJECT_VERSION in the project file. If not, stop and fix the hook first.
+//
+
+// ============================================================================
 // MARK: - PROJECT IDENTITY
 // ============================================================================
 //
