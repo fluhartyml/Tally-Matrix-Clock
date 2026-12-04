@@ -272,6 +272,36 @@ struct ContentView: View {
             }
             .opacity(nightDim)
 
+            // REM 2026 DEC 04 — his word: "can you add the leader follower badge back to the main clock
+            // display?" (it was taken off on DEC 03, roadmap 046). Bottom right, as before, drifting with
+            // the burn-in guard (023). Shown only when a leader is set: a TV running on its own shows none
+            // (the old badge said "Follower" even then).
+            if !settings.leaderDeviceName.isEmpty {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Text(settings.isLeader ? "Leader" : "Follower")
+                            .font(.body.monospaced().weight(.medium))
+                            .foregroundColor(schemeColor.opacity(0.8))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(schemeColor.opacity(0.1))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(schemeColor.opacity(0.25), lineWidth: 1)
+                                    )
+                            )
+                            .padding(.trailing, 40)
+                            .padding(.bottom, 30)
+                            .offset(burnInOffset)   // 023
+                            .accessibilityLabel(settings.isLeader ? "Leader TV" : "Follower TV")
+                    }
+                }
+                .opacity(nightDim)
+            }
 
             }
         }
