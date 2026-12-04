@@ -476,7 +476,7 @@ struct SettingsView: View {
     private static var buildLabel: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-        return "Version \(version) (\(build))"
+        return "v\(version) b\(build)"
     }
 
 
