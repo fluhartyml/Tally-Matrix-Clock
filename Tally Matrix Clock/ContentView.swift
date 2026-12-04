@@ -369,8 +369,10 @@ struct ContentView: View {
                 let player = ApplicationMusicPlayer.shared
                 if player.state.playbackStatus == .playing {
                     player.pause()
-                } else {
+                } else if playerManager.listenerStartedMusic {
                     Task { try? await player.play() }
+                } else {
+                    startBackgroundMusic(intentional: true)   // first press since launch starts the saved station
                 }
             }
         }
@@ -380,8 +382,10 @@ struct ContentView: View {
                 let player = ApplicationMusicPlayer.shared
                 if player.state.playbackStatus == .playing {
                     player.pause()
-                } else {
+                } else if playerManager.listenerStartedMusic {
                     Task { try? await player.play() }
+                } else {
+                    startBackgroundMusic(intentional: true)   // first press since launch starts the saved station
                 }
                 settings.pauseRequested = false
             }
@@ -404,7 +408,7 @@ struct ContentView: View {
                     Task { await playerManager.playLibraryItem(kind: pick.kind.rawValue, id: pick.id, title: pick.title) }
                 } else {
                     settings.musicStationRaw = station
-                    startBackgroundMusic()
+                    startBackgroundMusic(intentional: true)
                 }
             }
         }
@@ -559,7 +563,10 @@ struct ContentView: View {
         !settings.leaderDeviceName.isEmpty && !settings.isLeader
     }
 
-    func startBackgroundMusic() {
+    /// REM 2026 DEC 04 — his word: "wait until i press play or something intentional". Automatic calls
+    /// (launch, iCloud ready, becoming leader, closing Settings) only keep music going that a person
+    /// already started this session; `intentional` is for Play/Pause and a follower's station request.
+    func startBackgroundMusic(intentional: Bool = false) {
         // Wait for CloudKit to confirm our role before touching the music player
         guard settings.cloudReady else { return }
 
@@ -575,6 +582,8 @@ struct ContentView: View {
             stopBackgroundMusic()
             return
         }
+
+        guard intentional || playerManager.listenerStartedMusic else { return }
 
         Task {
             // Retry up to 3 times — MusicKit connection may not be ready ("ping did not pong")

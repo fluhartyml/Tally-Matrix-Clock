@@ -30,6 +30,10 @@ public class MusicPlaybackManager {
         }
     }
     public var isPlaying = false
+    /// REM 2026 DEC 04 — his word: "wait until i press play or something intentional". Session-only:
+    /// false at every launch, true once a person starts music (a station or My Music pick, Play/Pause, or a
+    /// follower's request). Until then the clock never starts music by itself (see ContentView.startBackgroundMusic).
+    public var listenerStartedMusic = false
     public var nowPlayingTitle = "" {
         didSet {
             UserDefaults.standard.set(nowPlayingTitle, forKey: "lastNowPlayingTitle")
@@ -106,6 +110,7 @@ public class MusicPlaybackManager {
 
         let authorized = await requestAuthorization()
         guard authorized else { return }
+        listenerStartedMusic = true
 
         // Apply repeat mode: station's natural repeat OR user's saved preference
         if station.shouldRepeat {
@@ -411,6 +416,7 @@ public class MusicPlaybackManager {
     public func playPlaylist(_ playlist: Playlist) async {
         let authorized = await requestAuthorization()
         guard authorized else { return }
+        listenerStartedMusic = true
 
         do {
             player.queue = [playlist]
@@ -429,6 +435,7 @@ public class MusicPlaybackManager {
     public func playAlbum(_ album: Album) async {
         let authorized = await requestAuthorization()
         guard authorized else { return }
+        listenerStartedMusic = true
 
         do {
             player.queue = [album]
@@ -447,6 +454,7 @@ public class MusicPlaybackManager {
     public func playSong(_ song: Song) async {
         let authorized = await requestAuthorization()
         guard authorized else { return }
+        listenerStartedMusic = true
 
         do {
             player.queue = [song]
