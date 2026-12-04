@@ -39,6 +39,14 @@
 //    choice was muted a second later). Restored 2026 DEC 04 at his word. Never gate a
 //    setting write on being the leader again.
 //
+//  REM — THE LEADER / FOLLOWER BADGE (his word, 2026 DEC 04):
+//  "the leader follower is how i want it on the main clock display im walking back
+//   the apple logo color change"
+//  - The text badge ("Leader" / "Follower"), bottom right of the clock with burn-in
+//    drift, is THE indicator. Shown only when one TV is set as leader.
+//  - The earlier idea of tinting the Apple logo in the Weather mark (white = leader,
+//    blue = follower) is WITHDRAWN by him. Do not build it.
+//
 
 // ============================================================================
 // MARK: - PROJECT IDENTITY
