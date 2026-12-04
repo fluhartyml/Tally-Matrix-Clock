@@ -442,10 +442,6 @@ struct SettingsView: View {
                             }
                             .accessibilityValue(settings.isLeader ? "On" : "Off")
 
-                            Text(settings.isLeader ? "This TV plays the music for all TVs over AirPlay" : settings.leaderDeviceName.isEmpty ? "No leader set — each TV plays on its own" : "Following: \(settings.leaderDeviceName)")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-
                             if settings.isLeader {
                                 HStack(spacing: 30) {
                                     VStack(alignment: .leading, spacing: 8) {
@@ -467,6 +463,12 @@ struct SettingsView: View {
                             }
                         } header: {
                             Text("Multi-TV Sync")
+                        } footer: {
+                            // REM (his "yes make the footer change", 2026 DEC 04): the explanation is a
+                            // Section footer, per HIG — gray text under the group that focus never lands on.
+                            // It used to be a plain Text row, which tvOS drew as its own gray bar.
+                            // Wording he approved: the leader plays AirPlay 2 audio; any TV controls it.
+                            Text(Self.multiTVSyncFooter(isLeader: settings.isLeader, leaderName: settings.leaderDeviceName))
                         }
 
                         Text(Self.buildLabel)
@@ -483,6 +485,15 @@ struct SettingsView: View {
         .preferredColorScheme(.dark)
         .tint(settingsAccent)
     }
+    /// Footer under Multi-TV Sync. First line says where this TV stands; the approved
+    /// sentence says who plays the audio and that any Apple TV can control it.
+    static func multiTVSyncFooter(isLeader: Bool, leaderName: String) -> String {
+        let howItWorks = "The leader plays music over AirPlay 2 to the speakers you choose. Any of your Apple TVs can change the station, pause, or skip."
+        if isLeader { return howItWorks }
+        if leaderName.isEmpty { return "No leader set — each TV plays on its own." }
+        return "Following: \(leaderName). " + howItWorks
+    }
+
     private static var buildLabel: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
