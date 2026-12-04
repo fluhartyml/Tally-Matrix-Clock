@@ -8,6 +8,15 @@
 import SwiftUI
 import MusicKit
 
+// REM 2026 DEC 04: a follower never plays, so its own player.currentStation is always none and its
+// checkmarks never showed. A follower shows the leader's station instead (musicStationRaw, synced by iCloud).
+@MainActor
+private func shownStation(_ player: MusicPlaybackManager, _ settings: CloudSettings) -> MusicStationOption {
+    let isFollower = !settings.leaderDeviceName.isEmpty && !settings.isLeader
+    guard isFollower else { return player.currentStation }
+    return MusicStationOption(rawValue: settings.musicStationRaw) ?? .none
+}
+
 // Roadmap 038: each music category is a NavigationLink that opens its own list,
 // instead of folding open in place. Apple's Disclosure Controls are not supported on tvOS.
 struct CryoStationPicker: View {
@@ -22,7 +31,7 @@ struct CryoStationPicker: View {
                 HStack {
                     SettingsFocusLabel(category.rawValue)
                     Spacer()
-                    if player.currentStation != .none && player.currentStation.category == category {
+                    if shownStation(player, settings) != .none && shownStation(player, settings).category == category {
                         Image(systemName: "checkmark")
                     }
                 }
@@ -58,7 +67,7 @@ private struct StationCategoryList: View {
                         HStack {
                             SettingsFocusLabel(decade.rawValue)
                             Spacer()
-                            if player.currentStation.decade == decade {
+                            if shownStation(player, settings).decade == decade {
                                 Image(systemName: "checkmark")
                             }
                         }
@@ -81,7 +90,7 @@ private struct StationCategoryList: View {
                         HStack {
                             SettingsFocusLabel("ASMR")
                             Spacer()
-                            if MusicStationOption.asmrStations.contains(player.currentStation) {
+                            if MusicStationOption.asmrStations.contains(shownStation(player, settings)) {
                                 Image(systemName: "checkmark")
                             }
                         }
@@ -131,7 +140,7 @@ private struct StationPlayRow: View {
             HStack {
                 SettingsFocusLabel(station.rawValue)
                 Spacer()
-                if player.currentStation == station {
+                if shownStation(player, settings) == station {
                     Image(systemName: "checkmark")
                 }
             }
