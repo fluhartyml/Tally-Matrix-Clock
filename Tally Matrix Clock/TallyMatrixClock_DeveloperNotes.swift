@@ -25,6 +25,22 @@
 //
 
 // ============================================================================
+// ⛔ REM — LEADER / FOLLOWER: WHAT THE ROLES MEAN (his ruling, 2026 APR 04)
+// ============================================================================
+//
+//  "Leader only provides airplay 2 all tvs can alter settings and music choices"
+//
+//  - The LEADER's only job is AUDIO: it plays the music and sends it to the other
+//    Apple TVs over AirPlay 2. Followers stay quiet.
+//  - EVERY TV, leader or follower, can change every setting and the music choice.
+//    Settings are written by whichever TV changed them (CloudSettings.syncToCloud).
+//    Station / pause / skip go to the leader as commands, because it is the one playing.
+//  - This was lost once (followers could only "request" changes; a follower's station
+//    choice was muted a second later). Restored 2026 DEC 04 at his word. Never gate a
+//    setting write on being the leader again.
+//
+
+// ============================================================================
 // MARK: - PROJECT IDENTITY
 // ============================================================================
 //

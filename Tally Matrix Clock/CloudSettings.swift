@@ -17,6 +17,15 @@
 //    record instead of overwriting the whole set (009).
 //  - When iCloud asks us to slow down, we wait the time it gives before retrying (010).
 //
+//  ⛔ LEADER / FOLLOWER — HIS RULING, 2026 APR 04 (restored 2026 DEC 04 after it was lost):
+//  "Leader only provides airplay 2 all tvs can alter settings and music choices"
+//  - EVERY Apple TV writes settings straight to the household record. Leader and follower are
+//    EQUAL for settings. Never again gate a setting write on being the leader.
+//  - The leader's ONLY job is audio: it plays the music and sends it to the others over AirPlay 2.
+//    Followers stay quiet. Station, pause and skip chosen on ANY TV go to the leader as a command,
+//    because the leader is the one playing.
+//  - requestedSettings is kept ONLY so a leader still obeys older builds that send requests.
+//
 //  ⛔ LOCKED (Michael: "be explicit so it doesnt get reverted on accident in the future"):
 //  the leader's 30-second check-in lives in its OWN record in its OWN zone ("TallyCheckIn"),
 //  NEVER in the settings record, and that zone NEVER gets a silent-push subscription.
@@ -140,7 +149,7 @@ class CloudSettings {
         return (key, dict["value"])
     }
 
-    /// Followers call this to request any setting change from the leader
+    /// Older builds' followers sent settings this way; kept so a leader still applies them (see top REM).
     func requestSettingChange(key: String, value: Any) {
         if let json = Self.encodeSettingRequest(key: key, value: value) {
             requestedSettings = json
@@ -449,8 +458,8 @@ class CloudSettings {
         guard !initializing else { return }
         saveLocally()
         guard !Self.isRunningTests else { return }
-        // Only the leader (or an independent device) writes settings; followers send requests.
-        guard leaderDeviceName.isEmpty || isLeader else { return }
+        // REM 2026 DEC 04 — his Apr 04 ruling: "all tvs can alter settings". Every TV writes its own
+        // change; only the changed key is sent, and a conflict merges on the fresh record (009).
         pending.insert(key)
         scheduleSave()
     }

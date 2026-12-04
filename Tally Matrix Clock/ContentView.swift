@@ -576,10 +576,8 @@ struct ContentView: View {
 
     func stepTheme(by step: Int) {
         let next = Self.theme(after: colorScheme, by: step).rawValue
-        let key = isNight ? "nightColorSchemeRaw" : "colorSchemeRaw"
-        if isFollower {
-            settings.requestSettingChange(key: key, value: next)   // the leader applies it (022)
-        } else if isNight {
+        // REM 2026 DEC 04 — his Apr 04 ruling: every TV writes settings itself, followers too.
+        if isNight {
             settings.nightColorSchemeRaw = next
         } else {
             settings.colorSchemeRaw = next

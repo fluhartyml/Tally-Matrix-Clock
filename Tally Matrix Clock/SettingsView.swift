@@ -28,40 +28,20 @@ struct SettingsView: View {
         !settings.leaderDeviceName.isEmpty && !settings.isLeader
     }
 
-    /// Creates a binding that routes through requestSettingChange for followers
+    // REM 2026 DEC 04 — his Apr 04 ruling: "all tvs can alter settings and music choices".
+    // Every TV writes the setting itself, leader or follower; CloudSettings syncs it to the others.
+    // (The names say "follower" only because every row already calls them.)
     private func followerBinding(for keyPath: ReferenceWritableKeyPath<CloudSettings, Bool>, key: String) -> Binding<Bool> {
-        Binding(
-            get: { settings[keyPath: keyPath] },
-            set: { newValue in
-                if isFollower {
-                    settings.requestSettingChange(key: key, value: newValue)
-                } else {
-                    settings[keyPath: keyPath] = newValue
-                }
-            }
-        )
+        Binding(get: { settings[keyPath: keyPath] }, set: { settings[keyPath: keyPath] = $0 })
     }
 
     private func followerDoubleBinding(for keyPath: ReferenceWritableKeyPath<CloudSettings, Double>, key: String) -> Binding<Double> {
-        Binding(
-            get: { settings[keyPath: keyPath] },
-            set: { newValue in
-                if isFollower {
-                    settings.requestSettingChange(key: key, value: newValue)
-                } else {
-                    settings[keyPath: keyPath] = newValue
-                }
-            }
-        )
+        Binding(get: { settings[keyPath: keyPath] }, set: { settings[keyPath: keyPath] = $0 })
     }
 
-    /// Writes a setting directly, or asks the leader for it when this TV follows (022).
+    /// Writes a setting on this TV; CloudSettings syncs it to every other TV.
     private func set<T>(_ keyPath: ReferenceWritableKeyPath<CloudSettings, T>, key: String, _ value: T) {
-        if isFollower {
-            settings.requestSettingChange(key: key, value: value)
-        } else {
-            settings[keyPath: keyPath] = value
-        }
+        settings[keyPath: keyPath] = value
     }
 
     private var nightTrigger: NightTrigger {

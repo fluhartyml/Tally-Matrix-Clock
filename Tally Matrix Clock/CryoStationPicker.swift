@@ -45,13 +45,14 @@ private struct StationCategoryList: View {
     var body: some View {
         List {
             if category == .billboard {
-                StationPlayRow(station: .top100USA, player: player)
+                StationPlayRow(station: .top100USA, player: player, settings: settings)
                 ForEach(BillboardDecade.allCases, id: \.self) { decade in
                     NavigationLink {
                         StationList(
                             title: decade.rawValue,
                             stations: MusicStationOption.stations(for: decade),
-                            player: player
+                            player: player,
+                            settings: settings
                         )
                     } label: {
                         HStack {
@@ -65,7 +66,7 @@ private struct StationCategoryList: View {
                 }
             } else {
                 ForEach(MusicStationOption.stations(for: category), id: \.self) { station in
-                    StationPlayRow(station: station, player: player)
+                    StationPlayRow(station: station, player: player, settings: settings)
                 }
 
                 if category == .nature {
@@ -73,7 +74,8 @@ private struct StationCategoryList: View {
                         StationList(
                             title: "ASMR",
                             stations: MusicStationOption.asmrStations,
-                            player: player
+                            player: player,
+                            settings: settings
                         )
                     } label: {
                         HStack {
@@ -95,11 +97,12 @@ private struct StationList: View {
     let title: String
     let stations: [MusicStationOption]
     @Bindable var player: MusicPlaybackManager
+    var settings: CloudSettings
 
     var body: some View {
         List {
             ForEach(stations, id: \.self) { station in
-                StationPlayRow(station: station, player: player)
+                StationPlayRow(station: station, player: player, settings: settings)
             }
         }
         .navigationTitle(title)
@@ -109,10 +112,21 @@ private struct StationList: View {
 private struct StationPlayRow: View {
     let station: MusicStationOption
     @Bindable var player: MusicPlaybackManager
+    var settings: CloudSettings
+
+    /// REM 2026 DEC 04 — his Apr 04 ruling: "all tvs can alter settings and music choices", and
+    /// only the leader plays (AirPlay 2 to the rest). A follower sends the station to the leader;
+    /// before this it played it locally and the follower mute stopped it a second later.
+    private var isFollower: Bool { !settings.leaderDeviceName.isEmpty && !settings.isLeader }
 
     var body: some View {
         Button {
-            Task { await player.play(station: station) }
+            if isFollower {
+                settings.requestedStation = station.rawValue
+            } else {
+                settings.musicStationRaw = station.rawValue   // saved + synced, so a restart keeps it
+                Task { await player.play(station: station) }
+            }
         } label: {
             HStack {
                 SettingsFocusLabel(station.rawValue)
