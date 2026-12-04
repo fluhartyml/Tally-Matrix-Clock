@@ -177,7 +177,14 @@ struct SettingsView: View {
                     set: { set(\.nightColorSchemeRaw, key: "nightColorSchemeRaw", $0.rawValue) }
                 )) {
                     ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                        SettingsFocusLabel(opt.rawValue).tag(opt)
+                        HStack {
+                            SettingsFocusLabel(opt.rawValue)
+                            Spacer()
+                            if (ColorSchemeOption(rawValue: settings.nightColorSchemeRaw) ?? .crimson) == opt {
+                                SettingsFocusCheckmark()
+                            }
+                        }
+                        .tag(opt)
                     }
                 }
                 .pickerStyle(.inline)
@@ -286,7 +293,6 @@ struct SettingsView: View {
                             }
                         }
 
-                        Divider()
 
                         // Roadmap 034: plain Toggle row, its own label showing, no focusSection workaround.
                         Toggle(isOn: followerBinding(for: \.backgroundMusic, key: "backgroundMusic")) { SettingsFocusLabel("Background Music") }
@@ -383,7 +389,6 @@ struct SettingsView: View {
                             .font(.body.monospaced())
                         }
 
-                        Divider()
 
                         // Roadmap 036: Apple's Picker in a Form row draws the checkmark.
                         Picker("Color Scheme", selection: Binding(
@@ -391,17 +396,22 @@ struct SettingsView: View {
                             set: { set(\.colorSchemeRaw, key: "colorSchemeRaw", $0.rawValue) }
                         )) {
                             ForEach(ColorSchemeOption.allCases, id: \.self) { opt in
-                                SettingsFocusLabel(opt.rawValue).tag(opt)
+                                HStack {
+                                    SettingsFocusLabel(opt.rawValue)
+                                    Spacer()
+                                    if colorScheme == opt {
+                                        SettingsFocusCheckmark()
+                                    }
+                                }
+                                .tag(opt)
                             }
                         }
                         .pickerStyle(.inline)
 
-                        Divider()
 
                         // REM 022: Night Mode sits right after Color Scheme.
                         nightModeSection
 
-                        Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
                             SettingsFocusLabel("Pattern Change Interval")
@@ -417,7 +427,6 @@ struct SettingsView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        Divider()
 
                         VStack(alignment: .leading, spacing: 20) {
                             SettingsFocusLabel("Multi-TV Sync")
@@ -466,6 +475,8 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollClipDisabled()
+            .contentMargins(.horizontal, 40, for: .scrollContent)
             .padding(.horizontal, 80)
             .padding(.bottom, 30)
             .navigationTitle("Settings")
@@ -543,6 +554,15 @@ struct WeatherAttributionLabel: View {
                 attribution = try await WeatherService.shared.attribution
             } catch {}
         }
+    }
+}
+
+struct SettingsFocusCheckmark: View {
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        Image(systemName: "checkmark")
+            .foregroundStyle(isFocused ? Color.secondary : Color.primary)
     }
 }
 
