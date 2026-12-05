@@ -131,6 +131,14 @@ public class MusicPlaybackManager {
 
         do {
             switch station.searchType {
+            case .playlistByID:
+                // REM: never fall back to a search here — a search is what played 1999 for 1963.
+                guard let playlistID = station.pinnedPlaylistID,
+                      let result = try await playPlaylistByID(playlistID) else {
+                    await MainActor.run { errorMessage = "This year's playlist isn't available right now." }
+                    return
+                }
+                name = result
             case .stationByID:
                 if let stationID = station.stationID,
                    let result = try await playStationByID(stationID) {
@@ -193,6 +201,16 @@ public class MusicPlaybackManager {
         try await player.prepareToPlay()
         try await player.play()
         return station.name
+    }
+
+    private func playPlaylistByID(_ id: String) async throws -> String? {
+        let request = MusicCatalogResourceRequest<Playlist>(matching: \.id, equalTo: MusicItemID(id))
+        let response = try await request.response()
+        guard let playlist = response.items.first else { return nil }
+        player.queue = [playlist]
+        try await player.prepareToPlay()
+        try await player.play()
+        return playlist.name
     }
 
     private func searchPlaylist(term: String) async throws -> String? {

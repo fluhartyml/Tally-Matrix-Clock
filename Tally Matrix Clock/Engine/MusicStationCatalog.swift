@@ -34,6 +34,7 @@ public enum StationSearchType: Sendable {
     case stationFirst
     case stationOnly
     case stationByID
+    case playlistByID   // plays pinnedPlaylistID exactly — no search, no fallback
     case playlistFirst
     case albumFirst
 }
@@ -496,7 +497,87 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
         }
     }
 
+    // REM: 2026-12-05 his report — 1963 played "Blue" (Eiffel 65, 1999). Searching "pop hits 1963" ranks
+    // Apple's "Pop Hits: 1999" first, and the year stations played whatever playlist came first.
+    // His word: "if anything check it out first" / "will you be fine tuning all of them?"
+    // Each ID below is Apple Music Pop's own "Pop Hits: <year>" playlist, every page's title
+    // checked against its year on music.apple.com 2026-12-05. Pinned IDs: no search, no wrong decade.
+    public var pinnedPlaylistID: String? {
+        switch self {
+        case .billboard1958: return "pl.b3cc6fd99c804429be0f518e1f80b9cf"
+        case .billboard1959: return "pl.6ab2a828a9a24c29bfb6d9494aa59379"
+        case .billboard1960: return "pl.676099af5298472f86f3af448e674a82"
+        case .billboard1961: return "pl.5f36a26bb82e4610824ca02f42020624"
+        case .billboard1962: return "pl.2353c38d180145c293dc3aca4ecaf4e5"
+        case .billboard1963: return "pl.052734f11ca54be4887d26d99877267a"
+        case .billboard1964: return "pl.d83a0dbd5b2149ee842e78055e2dc2c7"
+        case .billboard1965: return "pl.3cbeae823a10466c9d5ac92a54db7791"
+        case .billboard1966: return "pl.b7bb6177c0134f6a84cd9ca5f82991be"
+        case .billboard1967: return "pl.5fc42eb0860044f59ba2660794040528"
+        case .billboard1968: return "pl.3282fca40c7c4e65bc94b5bab5a74450"
+        case .billboard1969: return "pl.3cd1c668fa264eb8ad3611a349e2aa5a"
+        case .billboard1970: return "pl.07e91cd7f49c4c74b41e0845d79d8038"
+        case .billboard1971: return "pl.5d1589a2d9ef4e329837ea8684c37126"
+        case .billboard1972: return "pl.af6e175ca83d4e71a42e9b53e1f16230"
+        case .billboard1973: return "pl.2b911faa9b6a40e2a4368be78219fd73"
+        case .billboard1974: return "pl.ebd961d99aad4aed9a2e60804a200e82"
+        case .billboard1975: return "pl.f5cbdc4ffb404e3aac0ac39a49ac3e2e"
+        case .billboard1976: return "pl.2f3d0fce8358413f95fea129edd46a00"
+        case .billboard1977: return "pl.53b65ae99aa3401d8295681df51446b4"
+        case .billboard1978: return "pl.927ad4c3062f4094b734336ef0da3278"
+        case .billboard1979: return "pl.8fb0ba7d3cdc471d891a205f08714112"
+        case .billboard1980: return "pl.bd84b9b6e4d54d2d9c5cdc139c16665f"
+        case .billboard1981: return "pl.23d7c75faef24ea89967ff3b24e874c3"
+        case .billboard1982: return "pl.949e59a7604b4433a488d214f9adc640"
+        case .billboard1983: return "pl.bc9118aef66a4aa3b5e6e664601a727b"
+        case .billboard1984: return "pl.09d8f39d1e7e4b29b6408fe9a08fa53d"
+        case .billboard1985: return "pl.4e411b5103704691bea7d2b3cfca81ba"
+        case .billboard1986: return "pl.fc8b8ee17bc140aaa715a5c3aa59f98e"
+        case .billboard1987: return "pl.6b9e81069f7f492e820f927734d600a4"
+        case .billboard1988: return "pl.d38c9a30e457447482fea1b143e85fb4"
+        case .billboard1989: return "pl.6d352d950d68489f928fb34ab2969de7"
+        case .billboard1990: return "pl.6dd69a1fa7ff4a7d9091a8954e30ad8a"
+        case .billboard1991: return "pl.60a5c771913743a5a23e75d6d44e532a"
+        case .billboard1992: return "pl.0bf4d856eead481080dbf83677003228"
+        case .billboard1993: return "pl.78759d5089fe41baa5a24508663c62a6"
+        case .billboard1994: return "pl.5e7b1940ac2b4a77a0509c2f36f6f619"
+        case .billboard1995: return "pl.416af45c0c324b149cffe0c47df2e365"
+        case .billboard1996: return "pl.30b82b6de2334873921e126a08e7df30"
+        case .billboard1997: return "pl.701dc40e79fe4493bce9a8afb83cded1"
+        case .billboard1998: return "pl.4c30273e657a4c40ba4bbfe002b6228a"
+        case .billboard1999: return "pl.69b2a2c74a1a4301af3c823555d20b1a"
+        case .billboard2000: return "pl.8842025aab5a4ae9ad13bb3f5ee7516b"
+        case .billboard2001: return "pl.4708c2a58f5b46eaa8b467af7266ebdd"
+        case .billboard2002: return "pl.0224341977eb4dc6b3488809c3fdee97"
+        case .billboard2003: return "pl.c0052eebb5e84271bad86079a36dc25c"
+        case .billboard2004: return "pl.529b358e8baf4cfda0dcc5e712c3bf76"
+        case .billboard2005: return "pl.07670a49f3e64c45b558565b8508e210"
+        case .billboard2006: return "pl.43d42bfb48974a56b31e6bb173843cf3"
+        case .billboard2007: return "pl.1a893919a63b47929e06442c051d50c9"
+        case .billboard2008: return "pl.796aeb3a357943c5b2a6ec9bde822c0c"
+        case .billboard2009: return "pl.8575136c1e6d44ec8d483b57a5d2de9f"
+        case .billboard2010: return "pl.e5afef10eb2544d0a38880fd8e2c9a27"
+        case .billboard2011: return "pl.7f45bcbffa01421380be1310f07c3c7b"
+        case .billboard2012: return "pl.10e7f846afbe4b1693ec0bda14d0b8d1"
+        case .billboard2013: return "pl.f5818adc7feb44f187f7e40d3dc951d7"
+        case .billboard2014: return "pl.80f94faf79f745b1b89f4d3e53593063"
+        case .billboard2015: return "pl.0492d7a40c224b5285f5770c428f0ccb"
+        case .billboard2016: return "pl.357b574ea7fb49238b244a3fa414cab5"
+        case .billboard2017: return "pl.625dcf2fe42b4e8694c960b0ef3164f6"
+        case .billboard2018: return "pl.c4113b547d3d45db82bc20f12ae8dedd"
+        case .billboard2019: return "pl.abe46acb6af0457caac2ad9101fe1dac"
+        case .billboard2020: return "pl.adc231109c184fc691d8b78bf28217de"
+        case .billboard2021: return "pl.97267158cf6043088128b509444f1154"
+        case .billboard2022: return "pl.8668bb7c2fdb4ee99de8704fc48123ac"
+        case .billboard2023: return "pl.3c1f219366a14ebca81696572966c661"
+        case .billboard2024: return "pl.f2ced88c99434a1785a2e343c7e116da"
+        case .billboard2025: return "pl.d249d80b72bd41a581023d57e94073b6"
+        default: return nil
+        }
+    }
+
     public var searchType: StationSearchType {
+        if pinnedPlaylistID != nil { return .playlistByID }
         switch self {
         case .pinkFloydRadio, .discoveryStation, .tonyBennettRadio,
              .daftPunkRadio, .enyaRadio, .novaJazzersRadio, .enigmaRadio,
