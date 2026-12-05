@@ -175,7 +175,9 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
 
     // Apple Radio
     case pinkFloydRadio = "Pink Floyd Radio"
-    case personalStation = "My Personal Station"
+    // REM: "My Personal Station" removed 2026-12-05 at his word ("nothing plays and it will not checkmark, please remove it").
+    // Its ID came from /v1/me/stations, but playStationByID looks it up in the public catalog, where a personal station is not found.
+    // A saved "My Personal Station" now decodes to .none (every MusicStationOption(rawValue:) falls back with ?? .none).
     case discoveryStation = "Discovery Station"
     case tonyBennettRadio = "Tony Bennett Radio"
     case daftPunkRadio = "Daft Punk Radio"
@@ -219,7 +221,7 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
         switch self {
         case .none:
             return .off
-        case .pinkFloydRadio, .personalStation, .discoveryStation, .tonyBennettRadio,
+        case .pinkFloydRadio, .discoveryStation, .tonyBennettRadio,
              .daftPunkRadio, .enyaRadio, .novaJazzersRadio, .enigmaRadio,
              .bossaLoungeRadio, .relaxRadio, .focusRadio, .energyRadio, .feelGoodRadio,
              .appleMusic1, .appleMusicHits, .appleMusicCountry, .appleMusicChill,
@@ -261,7 +263,6 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
     public var stationID: String? {
         switch self {
         case .pinkFloydRadio: return "ra.487143"
-        case .personalStation: return nil // Fetched dynamically via MusicKit personal station API
         case .discoveryStation: return "ra.q-GAI6IDNhNGY4OGQxNzE2YTU1MmUxYWJiNzBmZjc1N2FhOTVm"
         case .tonyBennettRadio: return "ra.484980"
         case .daftPunkRadio: return "ra.5468295"
@@ -321,7 +322,7 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
              .newInPop, .rockStation, .rAndBNow, .spatialAudio,
              .bigBand, .earlyJazz, .jazzAge, .ragtime:
             return .music
-        case .pinkFloydRadio, .personalStation, .discoveryStation, .tonyBennettRadio,
+        case .pinkFloydRadio, .discoveryStation, .tonyBennettRadio,
              .daftPunkRadio, .enyaRadio, .novaJazzersRadio, .enigmaRadio,
              .bossaLoungeRadio, .relaxRadio, .focusRadio, .energyRadio, .feelGoodRadio,
              .appleMusic1, .appleMusicHits, .appleMusicCountry, .appleMusicChill,
@@ -457,7 +458,6 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
         case .washingMachine: return "washing machine sound"
         case .hairDryer: return "hair dryer white noise sleep"
         case .pinkFloydRadio: return "Pink Floyd"
-        case .personalStation: return "My Personal Station"
         case .discoveryStation: return "Discovery Station"
         case .tonyBennettRadio: return "Tony Bennett"
         case .daftPunkRadio: return "Daft Punk"
@@ -498,7 +498,7 @@ public enum MusicStationOption: String, CaseIterable, Sendable {
 
     public var searchType: StationSearchType {
         switch self {
-        case .pinkFloydRadio, .personalStation, .discoveryStation, .tonyBennettRadio,
+        case .pinkFloydRadio, .discoveryStation, .tonyBennettRadio,
              .daftPunkRadio, .enyaRadio, .novaJazzersRadio, .enigmaRadio,
              .bossaLoungeRadio, .relaxRadio, .focusRadio, .energyRadio, .feelGoodRadio,
              .appleMusic1, .appleMusicHits, .appleMusicCountry, .appleMusicChill,
