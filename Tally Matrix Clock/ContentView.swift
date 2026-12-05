@@ -11,6 +11,7 @@ import WeatherKit
 import CoreLocation
 import MusicKit
 import AVKit
+import StoreKit
 
 struct ContentView: View {
     @State private var settings = CloudSettings.shared
@@ -59,6 +60,31 @@ struct ContentView: View {
     static let burnInReach: CGFloat = 6
 
     @State private var locationManager = LocationManager()
+
+    // REM 2026 DEC 05 (his word): build number on the clock face during testing only. False until
+    // AppTransaction answers, so an App Store copy never flashes it.
+    @State private var showBuildOnFace = false
+
+    static var faceBuildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+    }
+    static var faceBuildLabel: String { "b\(faceBuildNumber)" }
+
+    /// True for Xcode runs and TestFlight (sandbox) builds; false for the App Store release.
+    /// If the App Store can't be asked (offline), a Debug build still shows it; a Release build doesn't.
+    static func isTestingBuild() async -> Bool {
+        #if DEBUG
+        return true
+        #else
+        guard let result = try? await AppTransaction.shared else { return false }
+        let environment: AppStore.Environment
+        switch result {
+        case .verified(let t): environment = t.environment
+        case .unverified(let t, _): environment = t.environment
+        }
+        return environment == .sandbox || environment == .xcode
+        #endif
+    }
 
     /// The look on screen right now: the night theme while Night Mode is on, else the day theme.
     /// REM 021: this only READS the two settings; Night Mode never writes the day theme.
@@ -277,29 +303,52 @@ struct ContentView: View {
             // the burn-in guard (023). Shown only when a leader is set: a TV running on its own shows none
             // (the old badge said "Follower" even then).
             // REM (his "yes fix the badge", DEC 04): hidden until iCloud confirms this TV's role.
-            if settings.roleConfirmed, !settings.leaderDeviceName.isEmpty {
+            // REM 2026 DEC 05 — his word: "the build number during testing should be on the main clock face
+            // and disappear for distribution". Shown on Xcode and TestFlight builds only (AppTransaction
+            // environment), never in the App Store release. It sits beside the Leader/Follower badge and
+            // drifts with it (023). The Settings line (v… b…) is unchanged.
+            let showRole = settings.roleConfirmed && !settings.leaderDeviceName.isEmpty
+            if showRole || showBuildOnFace {
                 VStack {
                     Spacer()
-                    HStack {
+                    HStack(spacing: 16) {
                         Spacer()
-                        Text(settings.isLeader ? "Leader" : "Follower")
-                            .font(.body.monospaced().weight(.medium))
-                            .foregroundColor(schemeColor.opacity(0.8))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(schemeColor.opacity(0.1))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(schemeColor.opacity(0.25), lineWidth: 1)
-                                    )
-                            )
-                            .padding(.trailing, 40)
-                            .padding(.bottom, 30)
-                            .offset(burnInOffset)   // 023
-                            .accessibilityLabel(settings.isLeader ? "Leader TV" : "Follower TV")
+                        if showBuildOnFace {
+                            Text(Self.faceBuildLabel)
+                                .font(.body.monospaced().weight(.medium))
+                                .foregroundColor(schemeColor.opacity(0.8))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .fill(schemeColor.opacity(0.1))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 8)
+                                                .stroke(schemeColor.opacity(0.25), lineWidth: 1)
+                                        )
+                                )
+                                .accessibilityLabel("Build \(Self.faceBuildNumber)")
+                        }
+                        if showRole {
+                            Text(settings.isLeader ? "Leader" : "Follower")
+                                .font(.body.monospaced().weight(.medium))
+                                .foregroundColor(schemeColor.opacity(0.8))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .fill(schemeColor.opacity(0.1))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 8)
+                                                .stroke(schemeColor.opacity(0.25), lineWidth: 1)
+                                        )
+                                )
+                                .accessibilityLabel(settings.isLeader ? "Leader TV" : "Follower TV")
+                        }
                     }
+                    .padding(.trailing, 40)
+                    .padding(.bottom, 30)
+                    .offset(burnInOffset)   // 023
                 }
                 .opacity(nightDim)
             }
@@ -310,6 +359,7 @@ struct ContentView: View {
         .onPreferenceChange(TextTargetKey.self) { targets in
             textTargets = targets
         }
+        .task { showBuildOnFace = await Self.isTestingBuild() }
         .focusable()
         .focused($isFocused)
         .onAppear {
